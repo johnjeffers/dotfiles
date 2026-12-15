@@ -1,3 +1,11 @@
+[settings]
+task.run_auto_install = false
+
+[bootstrap.hooks]
+pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/minimal.brewfile'
+# Hooks run outside the task environment. Pass the selected profiles to the status check.
+pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(value=[]) | join(sep=",") | quote }} bash conf/mise/backup.sh'
+
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
 
@@ -31,7 +39,19 @@ variants = [
 ]
 
 [tasks.bootstrap]
+description = "Finish app setup and configure Git when .env is present"
 depends = ["sublime:package-control"]
+run = '''
+if [ -f .env ]; then
+  mise run --skip-tools git
+else
+  echo "Skipping Git. Run mise run git:init to create .env, then mise run git."
+fi
+'''
+
+[tasks."dotfiles:adopt"]
+description = "Back up conflicting regular files and replace them with this checkout's links"
+run = "bash conf/mise/backup.sh adopt"
 
 [tasks.git]
 description = "Apply Git identities and settings (or pass preview or status)"

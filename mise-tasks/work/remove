@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Unlink this checkout's work files, keeping personal files and installed tools"
+set -euo pipefail
+
+# An empty target list would unapply everything. Only pass verified work links.
+mise -E work dot status --json |
+  jq --raw-output0 --arg config "$(pwd -P)/mise.work.toml" '
+    .files[] | select(.origin.config == $config and .mode == "symlink" and .state == "applied") | .target
+  ' |
+  while IFS= read -r -d '' target; do
+    mise -E work dot unapply --yes "$target" </dev/null
+  done

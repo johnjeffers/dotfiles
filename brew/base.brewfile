@@ -1,6 +1,4 @@
 brew 'bash'
-brew 'fzf'
-brew 'jq'
 brew 'rg'
 brew 'shellcheck'
 brew 'telnet'

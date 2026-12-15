@@ -1,4 +1,6 @@
+brew 'fzf'
 brew 'git'
+brew 'jq'
 brew 'mas'
 brew 'mise'
 brew 'python'

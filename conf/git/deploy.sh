@@ -45,7 +45,7 @@ if [[ "$action" == status ]]; then
   exec mise -E git dot status --missing "${targets[@]}"
 fi
 if [[ "$action" == preview ]]; then
-  exec mise -E git dot apply --dry-run "${targets[@]}"
+  exec mise --no-hooks -E git dot apply --dry-run "${targets[@]}"
 fi
 
 # Keep the originals in place until mise has rendered all three templates.
@@ -67,4 +67,4 @@ for i in "${!targets[@]}"; do
     cp -p "$target" "$backup/${roles[i]}.gitconfig"
   fi
 done
-mise -E git dot apply --yes "${targets[@]}"
+mise --no-hooks -E git dot apply --yes "${targets[@]}"

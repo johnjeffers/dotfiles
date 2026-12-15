@@ -1,0 +1,2 @@
+[bootstrap.hooks]
+pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/home.brewfile'
