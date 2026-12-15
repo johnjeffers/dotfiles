@@ -2,23 +2,9 @@
 # shellcheck disable=1090,1091
 # Sourced from .bash_profile on work machines via the ~/.bash_profile.local symlink.
 
-# fusionauth-developer setup script stuff
-export PATH=/Users/john/dev/bin:$PATH
+# FusionAuth development tools
+export PATH="$HOME/dev/bin:$PATH"
 alias devsetup="/Volumes/git/inversoft/fusionauth-eng/fusionauth-developer/setup.sh"
 
-# ruby
-#export PATH=$PATH:/Volumes/git/inversoft/libraries/inversoft-scripts/src/main/ruby
-#eval "$(rbenv init - zsh)"
-
-# java
-export JAVA_HOME=/Users/john/dev/java/current21
-
-# python
-#export PYENV_ROOT="$HOME/.pyenv"
-#[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-#eval "$(pyenv init -)"
-
-# custom AWS stuff
 [[ -f "$HOME/.aws/aws.sh" ]] && source "$HOME/.aws/aws.sh"
-
-source ~/.orbstack/shell/init.zsh 2>/dev/null || :
+source "$HOME/.orbstack/shell/init.bash" 2>/dev/null || :

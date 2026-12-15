@@ -82,6 +82,9 @@ rm fail-download
 mkdir .ssh
 echo original > .zshrc
 echo 'original ssh' > .ssh/config.local
+echo '# personal Bash' > .bashrc.local
+echo '# personal Zsh' > personal.zsh
+ln -s personal.zsh .zshrc.local
 project_mise -E work run dotfiles:adopt
 [[ "$(cat .zshrc.[0-9]*)" == original ]]
 [[ "$(cat .ssh/.config.local.[0-9]*)" == 'original ssh' ]]
@@ -107,6 +110,9 @@ EOF
 [[ "$(cat .oh-my-zsh/oh-my-zsh.sh)" == original ]]
 [[ "$(readlink "$shared")" == "$repo/conf/mise/tools.toml" ]]
 [[ "$(readlink "$work")" == "$repo/conf/mise/tools.work.toml" ]]
+[[ "$(readlink .bash_profile.local)" == "$repo/conf/bash/.bash_profile.work" ]]
+[[ "$(readlink .zprofile.local)" == "$repo/conf/zsh/.zprofile.work" ]]
+[[ "$(cat .bashrc.local)" == '# personal Bash' && "$(readlink .zshrc.local)" == personal.zsh ]]
 [[ "$(readlink .config/starship.toml)" == "$repo/conf/starship/starship.toml" ]]
 [[ "$(cat "$settings"/.Preferences.sublime-settings.[0-9]*)" == personal ]]
 [[ ! -e "$license" && "$(cat "$package")" == package ]]
@@ -142,13 +148,14 @@ EOF
 # Remove only matching work links. Running again with no matches is safe.
 rm "$repo/.miserc.local.toml"
 project_mise run work:remove
-for overlay in .bashrc.local .bash_profile.local .zshrc.local .zprofile.local .ssh/config.local "$work"; do
+for overlay in .bash_profile.local .zprofile.local .ssh/config.local "$work"; do
   [[ ! -L "$overlay" ]]
 done
-echo personal > .zshrc.local
+echo personal > .zprofile.local
 ln -s "$HOME/.config/mise/config.toml" "$work"
 project_mise run work:remove
-[[ "$(cat .zshrc.local)" == personal ]]
+[[ "$(cat .zprofile.local)" == personal ]]
+[[ "$(cat .bashrc.local)" == '# personal Bash' && "$(readlink .zshrc.local)" == personal.zsh ]]
 [[ "$(readlink "$work")" == "$HOME/.config/mise/config.toml" ]]
 [[ "$(cat .config/mise/config.toml)" == '[settings]' ]]
 project_mise dot status --missing >/dev/null

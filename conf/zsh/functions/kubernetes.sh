@@ -73,33 +73,6 @@ kimage() {
   done
 }
 
-# Deletes empty namespaces.
-# Requires one arg, which is the prefix start string.
-kns-cleanup() {
-  if [[ $# -eq 0 ]]; then
-    echo -e "Deletes empty namespaces starting with [prefix].\n"
-    echo "usage: ${funcstack} [prefix]"
-    return
-  fi
-
-  ns=()
-  while IFS='' read -r line; do ns+=("$line"); done < <(kubectl get ns --no-headers -o custom-columns=":metadata.name" | grep "^$1")
-
-  if [[ ${#ns[@]} -eq 0 ]]; then
-    echo "No namespaces found with filter \"${1}\""
-    return
-  else
-    echo "Looking for empty namespaces..."
-    for n in "${ns[@]}"; do
-      if ! [[ "$(kubectl get deployment -n "${n}" -o name)" ]]; then
-        echo "Deleting: ${n}"
-        kubectl delete ns "${n}"
-      fi
-    done
-  fi
-}
-
-
 # Set do-not-evict annotation on all gha-runners
 kprotect-runner-nodes() {
   echo "Finding nodes running pods with names containing '-runner-'..."

@@ -12,26 +12,6 @@ sudo -v
 # Close System Preferences to make sure it doesn't interfere.
 osascript -e 'tell application "System Preferences" to quit'
 
-### General -> Sharing
-###########################################################
-# Get and set the hostname.
-echo ""
-echo "Current hostname is $(hostname)"
-echo "Press enter to keep it, or type a new hostname."
-echo ""
-read -r -p "Hostname: " new_hostname
-echo ""
-if [[ $new_hostname == "" ]]; then
-	echo "Keeping hostname $(hostname)"
-else
-	# Name shown in Settings -> General -> Sharing
-	sudo scutil --set ComputerName "${new_hostname}"
-	# Name shown by the hostname command
-	sudo scutil --set HostName "${new_hostname}.local"
-	# Bonjour hostname ending in .local
-	sudo scutil --set LocalHostName "${new_hostname}"
-fi
-
 ### Desktop & Dock
 ###########################################################
 # Remove all icons from the dock

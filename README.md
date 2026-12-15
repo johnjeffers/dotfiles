@@ -46,6 +46,8 @@ env = ["base", "work"]
 
 When migrating, translate the old `BREW_BASE`, `BREW_HOME` and `BREW_WORK` flags into this list. The flags in `.env` no longer select software. To switch off work, remove `work` from the selection and run `mise run work:remove`. This unlinks only work files still pointing at this checkout. It leaves other links, personal files, Git identities and installed software alone. Omitting a profile alone leaves deployed links in place.
 
+Work settings load from `~/.bash_profile.local` and `~/.zprofile.local`. Bash and Zsh also read `~/.bashrc.local` and `~/.zshrc.local` for personal settings. Mise leaves those two files alone. On older installations, remove any dangling links at those paths that point to retired files in this checkout.
+
 ## Run individual steps
 
 | Command | Effect |

@@ -13,4 +13,4 @@ for f in "${MYDIR}"/configs/*.sh; do source "${f}"; done
 for f in "${MYDIR}"/functions/*.sh; do source "${f}"; done
 
 # shellcheck disable=1091
-[ -f "${HOME}/.zshrc.local" ] && source "${HOME}/.zshrc.local"
+if [[ -f "$HOME/.zshrc.local" ]]; then source "$HOME/.zshrc.local"; fi

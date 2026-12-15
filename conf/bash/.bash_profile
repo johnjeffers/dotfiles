@@ -6,10 +6,6 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 [ -f "${HOME}/.bash_profile.local" ] && source "${HOME}/.bash_profile.local"
 
-# devsetup script
-export PATH=/Users/john/dev/bin:$PATH
-alias devsetup="/Volumes/git/inversoft/fusionauth-eng/fusionauth-developer/setup.sh"
-
 # Bash login shells don't read .bashrc automatically.
 if [[ $- == *i* && -f "$HOME/.bashrc" ]]; then
   source "$HOME/.bashrc"
