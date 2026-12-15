@@ -30,13 +30,15 @@ Open a new Bash or Zsh session after setup. Run `mise run hostname` to rename th
 
 ## Profiles
 
-The [minimal Brewfile](brew/minimal.brewfile) always runs first. Add any combination of profiles for one invocation, for example `mise -E base,work bootstrap --skip-dirty`. Use the same `-E` selection for previews, status and adoption.
+The packages step always runs the [minimal Brewfile](brew/minimal.brewfile) first. Add any combination of profiles for one invocation, for example `mise -E base,work,desktop bootstrap --skip-dirty`. Use the same `-E` selection for previews, status and adoption.
 
 | Profile | Adds |
 | --- | --- |
 | [base](brew/base.brewfile) | Extra command-line tools and desktop apps |
 | [home](brew/home.brewfile) | Home applications |
 | [work](brew/work.brewfile) | Work software, [work tool versions](conf/mise/tools.work.toml) and [shell and SSH links](mise.work.toml) |
+| [desktop](mise.desktop.toml) | Personal Dock, Finder and scrolling preferences |
+| [firewall](mise.firewall.toml) | Enable the macOS application firewall for the whole Mac |
 
 To keep a selection for this checkout, create `.miserc.local.toml` beside `mise.toml`. Git ignores this file. For example, a work Mac with the extra utilities can use
 
@@ -45,6 +47,28 @@ env = ["base", "work"]
 ```
 
 When migrating, translate the old `BREW_BASE`, `BREW_HOME` and `BREW_WORK` flags into this list. The flags in `.env` no longer select software. To switch off work, remove `work` from the selection and run `mise run work:remove`. This unlinks only work files still pointing at this checkout. It leaves other links, personal files, Git identities and installed software alone. Omitting a profile alone leaves deployed links in place.
+
+### macOS preferences and firewall
+
+Standard bootstrap points iTerm2 at [conf/iterm](conf/iterm). The `desktop` and `firewall` profiles are independent. Each can run on its own or as part of a full bootstrap. Removing a profile from the selection leaves previously applied settings in place.
+
+The `desktop` profile puts the Dock on the left, hides recent apps, disables natural scrolling and uses small sidebar icons. Finder opens at home, searches the current folder, shows the path bar and keeps folders first. The profile also controls desktop drive icons, recent tags and `.DS_Store` files on network and USB volumes.
+
+```sh
+mise -E desktop bootstrap macos defaults status
+mise -E desktop bootstrap macos defaults apply --dry-run
+mise -E desktop bootstrap macos defaults apply
+```
+
+Mise leaves pinned apps, icon sizes and layout, menu bar sound, login behavior, Trash warnings and Touch ID for sudo alone. It leaves Finder and the Dock running. Some changes appear after the next login.
+
+The `firewall` profile only enables the application firewall. Applying a change requires administrator privileges. Existing app rules stay in place.
+
+```sh
+mise -E firewall bootstrap firewall status
+mise -E firewall bootstrap firewall apply --dry-run
+mise -E firewall bootstrap firewall apply
+```
 
 ### Shell settings
 
@@ -77,7 +101,7 @@ Check any old `.local` symlinks with `readlink`. Remove only dangling links to r
 | `mise dot status` | Inspect links and copies |
 | `mise dot apply --dry-run` | Preview file deployment |
 | `mise dot apply` | Deploy links, fonts and Sublime Text settings |
-| `mise bootstrap macos defaults apply` | Point iTerm2 at [conf/iterm](conf/iterm) |
+| `mise bootstrap macos defaults apply` | Apply iTerm2 preferences and any selected [desktop settings](#macos-preferences-and-firewall) |
 | `mise install` | Install tools from the active manifests |
 | `mise run sublime:package-control` | Install Package Control if missing |
 | `mise run git` | Apply the three Git configurations |
@@ -120,4 +144,4 @@ The [update task](mise.toml) runs `brew upgrade --formula` and `mise upgrade --g
 
 ## Tests
 
-Run `/bin/bash tests/tooling.sh` with mise, Starship and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks Bash and Zsh startup with and without the work profile, renders the prompt with sample Kubernetes contexts, previews macOS preferences and replaces network downloads, Homebrew, upgrades and privileged hostname changes with test commands.
+Run `/bin/bash tests/tooling.sh` with mise, Starship and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks shell startup, renders the prompt with sample Kubernetes contexts and verifies the desktop and firewall profiles using read-only checks. Test commands stand in for network downloads, Homebrew, upgrades and privileged hostname changes.

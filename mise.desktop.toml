@@ -1,0 +1,26 @@
+[bootstrap.settings.macos.dock]
+orientation = "left"
+show_recents = false
+
+[bootstrap.settings.macos.finder]
+show_pathbar = true
+
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+"com.apple.swipescrolldirection" = false
+NSTableViewDefaultSizeMode = 1
+
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
+DSDontWriteNetworkStores = true
+DSDontWriteUSBStores = true
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+ShowExternalHardDrivesOnDesktop = true
+ShowHardDrivesOnDesktop = true
+ShowMountedServersOnDesktop = true
+ShowRemovableMediaOnDesktop = true
+ShowRecentTags = false
+_FXSortFoldersFirst = true
+# Open new windows in the home folder and search the current folder.
+NewWindowTarget = "PfLo"
+NewWindowTargetPath = "file://{{ env.HOME }}"
+FXDefaultSearchScope = "SCcf"

@@ -128,12 +128,30 @@ settings="$sublime/Packages/User"
 package="$sublime/Installed Packages/Package Control.sublime-package"
 license="$settings/Theme - Monokai Pro.sublime-settings"
 
-# macOS defaults can affect the logged-in user even with a temporary HOME.
-# Only include that phase in the dry run.
+# These settings affect the real Mac even with a temporary HOME. Only read or preview them.
+echo "Testing macOS profiles"
 project_mise -E base,home,work bootstrap --dry-run > preview.log 2>&1
 grep -Fq "$repo/conf/iterm" preview.log
 grep -Fq 'com.googlecode.iterm2 PrefsCustomFolder' preview.log
+for profiles in base,home,work firewall; do
+  project_mise -E "$profiles" bootstrap macos defaults status --json | jq -e '
+    .macos_defaults.entries | length == 2 and all(.domain == "com.googlecode.iterm2")
+  ' >/dev/null
+done
+project_mise -E desktop bootstrap macos defaults status --json | jq -e --arg home "$HOME" '
+  .macos_defaults.entries |
+  length == 18 and all(.scope == "user" and .path == null) and
+  any(.key == "orientation" and .value == "left") and
+  any(.key == "show-recents" and .value == false) and
+  any(.key == "NewWindowTargetPath" and .value == ("file://" + $home)) and
+  all(.key != "persistent-apps" and .key != "tilesize" and .key != "WarnOnEmptyTrash")
+' >/dev/null
+project_mise -E base,home,work,desktop bootstrap firewall status --json | jq -se 'flatten == []' >/dev/null
+project_mise -E firewall bootstrap firewall status --json | jq -e '
+  length == 1 and .[0].id.name == "macos" and .[0].desired == "enabled"
+' >/dev/null
 [[ ! -e log && ! -e .zshrc && ! -e downloads && ! -e .oh-my-zsh ]]
+
 project_mise bootstrap --only packages --yes
 [[ "$(cat log)" == "brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile" ]]
 : > log
