@@ -1,6 +1,10 @@
 #!/usr/bin/env zsh
 
 alias tf='terraform'
+alias tfclean='rm .terraform.lock.hcl && rm -rf .terraform'
+tfunlock() {
+  aws s3api delete-object --profile fusionauth-svc-admin --region us-west-2 --bucket "fusionauth-svc-terraform-state" --key "$1"
+}
 
 # k8s aliases
 alias kgn='kubectl get nodes -L node-group-name -L topology.kubernetes.io/zone | sort -k6'

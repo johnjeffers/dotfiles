@@ -1,8 +1,12 @@
 #!/usr/bin/env zsh
 
-# Let Docker ask for confirmation. Leave volumes alone.
+# Prune unused resources, including named volumes, without prompting.
 docker-purge() {
-  docker system prune --all
+  docker container prune -f
+  docker image prune -f -a
+  docker volume prune -f -a
+  docker builder prune -f
+  docker system prune -f
 }
 
 dockerhub-tags() {

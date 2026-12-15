@@ -1,5 +1,8 @@
 #!/usr/bin/env zsh
 
+# Cleans up local git branches that have been removed from the remote, excluding the main branch.
+alias git-branch-cleanup='git fetch --prune && git branch -vv | awk '\''/: gone]/{print $1}'\'' | grep -v '\''^main$'\'' | xargs git branch -D'
+
 # Update only clean branches with an upstream, including linked worktrees.
 git-pull-dirs() {
   local marker dir changes

@@ -420,7 +420,11 @@ watch() { print -rl -- "$@"; }
 [[ "$(watch-rds-status dev here db-1)" == *describe-db-instances*$'--db-instance-identifier\ndb-1\n'* ]] || exit 1
 [[ "$(watch-rds-snapshot-status dev here snap-1)" == *describe-db-snapshots*$'--db-snapshot-identifier\nsnap-1\n'* ]] || exit 1
 docker() { echo "$@"; }
-[[ "$(docker-purge)" == 'system prune --all' ]] || exit 1
+[[ "$(docker-purge)" == 'container prune -f
+image prune -f -a
+volume prune -f -a
+builder prune -f
+system prune -f' ]] || exit 1
 curl() {
   case "${@[-1]}" in
     *page_size=100) echo '{"results":[{"name":"A"},{"name":"skip"}],"next":"https://example.org/page2"}' ;;
