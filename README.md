@@ -15,19 +15,17 @@ Run [`mise bootstrap`](https://mise.jdx.dev/bootstrap.html) from this checkout t
 
 ### 1. Update the checkout in place
 
-Start in the existing dotfiles directory. Save any uncommitted work before switching branches. Keep this terminal open through bootstrap because the linked shell files will start referring to new files as soon as you switch.
+Start in your existing dotfiles directory. Check for local changes and save any uncommitted work before pulling.
 
 ```sh
 git status --short
-brew update
-brew install mise jq
 ```
 
-The migration lives on the `mise` branch. Once it lands on `main`, use `main` in the Git commands below.
+Keep this terminal open until bootstrap finishes. The pull updates your linked shell files immediately, and bootstrap creates the new links they need.
 
 ```sh
-git fetch origin
-git switch mise
+brew update
+brew install mise jq
 git pull --ff-only
 mise trust
 ```
@@ -73,12 +71,12 @@ brew install mise jq
 
 ### 2. Clone into a permanent location
 
-The example uses `~/git/personal`. Use your preferred repository root. The `--branch mise` option selects the migrated setup while `main` still contains the old installer. Omit it after the migration merges.
+Choose a permanent directory for the checkout. This example uses `~/git/personal`.
 
 ```sh
 mkdir -p ~/git/personal
 cd ~/git/personal
-git clone --branch mise https://github.com/johnjeffers/dotfiles.git
+git clone https://github.com/johnjeffers/dotfiles.git
 cd dotfiles
 mise trust
 ```
