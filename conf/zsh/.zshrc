@@ -4,6 +4,8 @@
 # Get the target path of the .zshrc symlink.
 MYDIR="$(dirname "$(readlink -f "${HOME}/.zshrc")")"
 
+eval "$(mise activate zsh)"
+
 # Source the configs.
 for f in "${MYDIR}"/configs/*.sh; do source "${f}"; done
 

@@ -8,21 +8,6 @@ setup_brew() {
   fi
 
   install_brewfiles
-
-  info "\nUpdating brew casks"
-  brew cu --include-mas --cleanup
-  success "Done updating brew casks"
-
-  info "\nUpdating packages not in your Brewfiles..."
-  brew upgrade
-  success "Done updating packages"
-
-  info "\nRunning brew autoremove..."
-  brew autoremove
-
-  info "Running brew cleanup..."
-  brew cleanup
-
   success "Done with brew tasks\n"
 }
 
@@ -41,24 +26,16 @@ function install_brew() {
 
 
 function install_brewfiles() {
-  local v=()        # verbosity
-  local varname=""  # check to see if we want to apply the brewfile
+  local args=(install --no-upgrade)
+  local brewfiles=(minimal)
+  local brewfile
+  if [[ "${VERBOSE}" == true ]]; then args+=(--verbose); fi
+  if [[ "${BREW_BASE}" == true ]]; then brewfiles+=(base); fi
+  if [[ "${BREW_HOME}" == true ]]; then brewfiles+=(home); fi
+  if [[ "${BREW_WORK}" == true ]]; then brewfiles+=(work); fi
 
-  # Set the --verbose flag if VERBOSE=true
-  if [[ "${VERBOSE}" = true ]]; then v=(--verbose); fi
-
-  # Always install the minimal.brewfile
-  info "\nInstalling minimal brewfile"
-  brew bundle "${v[@]}" --file "${MYDIR}/brew/minimal.brewfile"
-
-  # Loop through the remaining brewfiles.
-  brewfiles=("base" "home" "work")
   for brewfile in "${brewfiles[@]}"; do
-    # Install the brewfile only if BREW_[brewfile] is set
-    varname="$(echo "BREW_$brewfile" | tr '[:lower:]' '[:upper:]')"
-    if [[ "${!varname}" == true ]]; then
-      info "\nInstalling ${brewfile} brewfile"
-      brew bundle "${v[@]}" --file "${MYDIR}/brew/${brewfile}.brewfile"
-  fi
+    info "\nInstalling ${brewfile} brewfile"
+    brew bundle "${args[@]}" --file "${MYDIR}/brew/${brewfile}.brewfile"
   done
 }

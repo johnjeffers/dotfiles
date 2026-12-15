@@ -10,6 +10,5 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH=/Users/john/dev/bin:$PATH
 alias devsetup="/Volumes/git/inversoft/fusionauth-eng/fusionauth-developer/setup.sh"
 
-# mise
-eval "$(mise activate zsh)"
-export PATH=/Users/john/.local/share/mise/shims:$PATH
+# Make tools available to login shells that don't read .zshrc.
+eval "$(mise activate zsh --shims)"

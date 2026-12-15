@@ -22,5 +22,3 @@ export JAVA_HOME=/Users/john/dev/java/current21
 [[ -f "$HOME/.aws/aws.sh" ]] && source "$HOME/.aws/aws.sh"
 
 source ~/.orbstack/shell/init.zsh 2>/dev/null || :
-
-. "$HOME/.cargo/env"

@@ -1,0 +1,6 @@
+[tasks.update]
+description = "Upgrade Homebrew formulae and global mise tools"
+run = [
+  "brew upgrade --formula",
+  "mise upgrade --global",
+]

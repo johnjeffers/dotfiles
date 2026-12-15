@@ -43,8 +43,6 @@ function install_packages() {
     "Pretty JSON",
     "SideBarEnhancements",
     "SublimeLinter",
-    "SublimeLinter-contrib-yamllint",
-    "SublimeLinter-pylint",
     "SublimeLinter-shellcheck",
     "Terraform",
     "Terrafmt",
@@ -85,7 +83,6 @@ EOF
 
 function configure_package_settings() {
   info "Configuring packages"
-  local python_tools="${HOME}/.local/bin/"
 
   # Monokai Pro
   info "- Monokai Pro"
@@ -105,11 +102,6 @@ EOF
   info "- SublimeLinter"
   cat <<EOF > "$SUBL_PATH/Packages/User/SublimeLinter.sublime-settings"
 {
-  "paths": {
-    "osx": [
-      "$python_tools",
-    ]
-  },
   "linters": {
     "shellcheck": {
       "args": [

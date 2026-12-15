@@ -10,5 +10,5 @@ path+=("/Applications/Sublime Text.app/Contents/SharedSupport/bin")
 export GOPATH=$HOME/go
 path+=("$HOME/go/bin")
 
-# Python tools installed by uv
+# Keep user-installed commands available after Homebrew's tools.
 path+=("$HOME/.local/bin")

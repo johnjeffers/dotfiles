@@ -4,7 +4,19 @@
 ### Aliases
 
 alias c='clear'
-alias swup='~/git/personal/dotfiles/setup.sh'
+
+# .zshrc resolved its symlink to the checkout's conf/zsh directory.
+DOTFILES_ROOT="${MYDIR:h:h}"
+unalias swup 2>/dev/null || true
+swup() {
+  if (( $# > 1 )) || [[ $# == 1 && "$1" != --dry-run ]]; then
+    echo "Usage: swup [--dry-run]" >&2
+    return 2
+  fi
+  # Keep --dry-run before the task name so mise consumes it.
+  MISE_TASK_RUN_AUTO_INSTALL=false mise -C "$DOTFILES_ROOT" run "$@" update
+}
+
 alias tf='terraform'
 alias tfclean='rm .terraform.lock.hcl && rm -rf .terraform'
 tfunlock() {

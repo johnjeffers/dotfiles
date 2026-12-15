@@ -23,4 +23,3 @@ export PATH=/Users/john/.opencode/bin:$PATH
 
 
 export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
-export PATH="$HOME/.local/bin:$PATH"

@@ -22,6 +22,7 @@ BREWDIR="/opt/homebrew"
 MODULES=(
   # prereqs
   brew
+  mise
   ohmyzsh
   # OS stuff
   # oneshot  # only run once
@@ -34,7 +35,6 @@ MODULES=(
   ssh
   git
   iterm
-  python
   sublime
 )
 
