@@ -2,8 +2,7 @@
 pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/work.brewfile'
 
 [dotfiles]
-"~/.bash_profile.local" = { source = "conf/bash/.bash_profile.work", mode = "symlink" }
-"~/.zprofile.local" = { source = "conf/zsh/.zprofile.work", mode = "symlink" }
+"~/.config/dotfiles/work.sh" = { source = "conf/shell/work.sh", mode = "symlink" }
 "~/.ssh/config.local" = { source = "conf/ssh/config.work", mode = "symlink" }
 
 [dotfiles.work-tools]

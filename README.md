@@ -26,7 +26,7 @@ mise bootstrap --skip-dirty
 
 The preview lists commands and file changes. It skips hooks and tasks, so use `mise run git preview` to see the Git destinations. If regular files block new symlinks, review `mise dot status`, then run `mise run dotfiles:adopt` and retry bootstrap with the same profiles. The adoption task backs up **all conflicting regular files for the selected links** before replacing each with its link. It skips directories and symlinks.
 
-Open a new Zsh session after setup. Run `mise run hostname` to rename the Mac or `mise run sublime:license` to save a Monokai Pro license locally. Both prompts are optional. The license task keeps an existing license.
+Open a new Bash or Zsh session after setup. Run `mise run hostname` to rename the Mac or `mise run sublime:license` to save a Monokai Pro license locally. Both prompts are optional. The license task keeps an existing license.
 
 ## Profiles
 
@@ -46,7 +46,25 @@ env = ["base", "work"]
 
 When migrating, translate the old `BREW_BASE`, `BREW_HOME` and `BREW_WORK` flags into this list. The flags in `.env` no longer select software. To switch off work, remove `work` from the selection and run `mise run work:remove`. This unlinks only work files still pointing at this checkout. It leaves other links, personal files, Git identities and installed software alone. Omitting a profile alone leaves deployed links in place.
 
-Work settings load from `~/.bash_profile.local` and `~/.zprofile.local`. Bash and Zsh also read `~/.bashrc.local` and `~/.zshrc.local` for personal settings. Mise leaves those two files alone. On older installations, remove any dangling links at those paths that point to retired files in this checkout.
+### Shell settings
+
+Bash and Zsh load [common.sh](conf/shell/common.sh) once at startup for Homebrew, paths, mise and `swup`. Interactive shells activate mise and initialize Starship. Non-interactive login shells use mise shims.
+
+The work profile links `~/.config/dotfiles/work.sh` to [work.sh](conf/shell/work.sh) for development paths, AWS and OrbStack. Zsh also loads Google Cloud, libpq, the kubectl plugin and [work helpers](conf/zsh/work) for AWS, Terraform and Kubernetes. The installed link controls these settings, so changing projects or setting `MISE_ENV` does not switch them. Open a new terminal after switching profiles.
+
+For personal overrides, login shells read `~/.bash_profile.local` or `~/.zprofile.local` after the shared settings. Interactive shells read `~/.bashrc.local` or `~/.zshrc.local` last. Mise leaves all four files alone.
+
+**Upgrading an existing checkout** — Run the matching command from the checkout before opening a new terminal.
+
+```sh
+# Shared settings only
+mise dot apply "$HOME/.config/dotfiles/common.sh"
+
+# Work Mac
+mise -E work dot apply "$HOME/.config/dotfiles/common.sh" "$HOME/.config/dotfiles/work.sh"
+```
+
+Check any old `.local` symlinks with `readlink`. Remove only dangling links to retired files in this checkout.
 
 ## Run individual steps
 
@@ -89,7 +107,7 @@ The task replaces whole files and backs up changed originals in a timestamped fo
 
 ## Software updates
 
-Run these in Zsh from any directory.
+Run these in Bash or Zsh from any directory.
 
 ```sh
 swup --dry-run
@@ -100,4 +118,4 @@ The [update task](mise.toml) runs `brew upgrade --formula` and `mise upgrade --g
 
 ## Tests
 
-Run `/bin/bash tests/tooling.sh` with mise and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It previews macOS preferences and replaces network downloads, Homebrew, upgrades and privileged hostname changes with test commands.
+Run `/bin/bash tests/tooling.sh` with mise and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks Bash and Zsh startup with and without the work profile, previews macOS preferences and replaces network downloads, Homebrew, upgrades and privileged hostname changes with test commands.

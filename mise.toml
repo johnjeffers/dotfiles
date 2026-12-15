@@ -14,6 +14,7 @@ PrefsCustomFolder = "{{ config_root }}/conf/iterm"
 LoadPrefsFromCustomFolder = true
 
 [dotfiles]
+"~/.config/dotfiles/common.sh" = { source = "conf/shell/common.sh", mode = "symlink" }
 "~/.bash_profile" = { source = "conf/bash/.bash_profile", mode = "symlink" }
 "~/.bashrc" = { source = "conf/bash/.bashrc", mode = "symlink" }
 "~/.zprofile" = { source = "conf/zsh/.zprofile", mode = "symlink" }

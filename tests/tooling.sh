@@ -23,6 +23,79 @@ function project_mise() (
     MISE_CONFIG_DIR="${MISE_CONFIG_DIR:-$HOME/.config/mise}" "$mise_bin" "$@"
 )
 
+# Use the deployed files and stub the external shell integrations.
+function check_shells() {
+  local profile="$1" shell mode flags
+  local -a options
+  for shell in bash zsh; do
+    options=(--noprofile --norc)
+    if [[ "$shell" == zsh ]]; then options=(-f); fi
+    for mode in login interactive both; do
+      case "$mode" in
+        login) flags=-lc ;;
+        interactive) flags=-ic ;;
+        both) flags=-lic ;;
+      esac
+      echo "Testing $profile $shell ($mode)"
+      : > "$HOME/log"
+      # Even a project with MISE_ENV=work should not enable work helpers by itself.
+      # shellcheck disable=SC2016
+      env -i HOME="$HOME" HOMEBREW_PREFIX="$tmp/shell" PATH="$tmp/shell/bin:/usr/bin:/bin" \
+        PROFILE="$profile" MODE="$mode" SH_NAME="$shell" MISE_ENV=work \
+        "/bin/$shell" "${options[@]}" "$flags" '
+          set -e
+          alias swup=false
+          if [[ "$SH_NAME" == bash ]]; then
+            if [[ "$MODE" == interactive ]]; then source ~/.bashrc; else source ~/.bash_profile; fi
+          else
+            if [[ "$MODE" != interactive ]]; then source ~/.zprofile; fi
+            if [[ "$MODE" != login ]]; then source ~/.zshrc; fi
+          fi
+          case "$MODE" in
+            login) [[ "$personal_login" == "$SH_NAME" && -z "$personal_rc" ]] ;;
+            interactive) [[ "$personal_rc" == "$SH_NAME" && -z "$personal_login" ]] ;;
+            both) [[ "$personal_login" == "$SH_NAME" && "$personal_rc" == "$SH_NAME" ]] ;;
+          esac
+          [[ ":$PATH:" == *":$HOME/go/bin:"* && ":$PATH:" == *":$HOME/.local/bin:"* ]]
+          if [[ "$PROFILE" == work ]]; then
+            alias devsetup >/dev/null
+            [[ "$orb_shell" == "$SH_NAME" && "$aws_loaded" == yes ]]
+            [[ ":$PATH:" == *":$HOME/dev/bin:"* ]]
+          else
+            if alias devsetup >/dev/null 2>&1; then exit 1; fi
+            [[ -z "${orb_shell:-}${aws_loaded:-}" && ":$PATH:" != *":$HOME/dev/bin:"* ]]
+          fi
+          if [[ "$SH_NAME" == zsh && "$MODE" != login ]]; then
+            whence git-pull-dirs dockerhub-tags >/dev/null
+            for helper in ssologin ecrlogin tf tfunlock ecs-exec kgn kset nodeview; do
+              if whence "$helper" >/dev/null; then [[ "$PROFILE" == work ]]; else [[ "$PROFILE" == shared ]]; fi
+            done
+            if [[ "$PROFILE" == work ]]; then
+              [[ "$plugins_seen" == "docker git kubectl" ]]
+            else
+              [[ "$plugins_seen" == "docker git" ]]
+            fi
+          fi
+          swup --dry-run
+          swup
+          if swup --dry-run extra 2>/dev/null; then exit 1; fi
+        '
+      [[ "$(grep -c '^mise activate ' log)" == 1 ]]
+      if [[ "$mode" == login ]]; then
+        grep -Fxq "mise activate $shell --shims" log
+        if grep -q '^starship ' log; then exit 1; fi
+      else
+        grep -Fxq "mise activate $shell" log
+        grep -Fxq "starship init $shell" log
+      fi
+      diff -u - <(grep '^mise -C ' log) <<EOF
+mise -C $repo run --dry-run update
+mise -C $repo run update
+EOF
+    done
+  done
+}
+
 cat > "$tmp/bin/brew" <<'SH'
 #!/bin/sh
 if [ "${0##*/}" = sudo ] && [ "$1" != scutil ]; then exit 1; fi
@@ -39,6 +112,10 @@ echo package > "$3"
 test ! -f "$HOME/fail-download"
 SH
 chmod +x "$tmp/bin/brew" "$tmp/bin/curl"
+mkdir -p "$tmp/shell/bin" "$tmp/shell/share/zsh-autosuggestions" "$tmp/shell/share/zsh-syntax-highlighting"
+for command in brew mise starship fzf; do ln -s "$tmp/bin/brew" "$tmp/shell/bin/$command"; done
+touch "$tmp/shell/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+  "$tmp/shell/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
 cd "$HOME"
 project_mise trust
@@ -82,9 +159,15 @@ rm fail-download
 mkdir .ssh
 echo original > .zshrc
 echo 'original ssh' > .ssh/config.local
-echo '# personal Bash' > .bashrc.local
-echo '# personal Zsh' > personal.zsh
+echo 'personal_login=bash' > .bash_profile.local
+echo 'personal_login=zsh' > .zprofile.local
+echo 'personal_rc=bash' > .bashrc.local
+echo 'personal_rc=zsh' > personal.zsh
 ln -s personal.zsh .zshrc.local
+mkdir -p .aws .orbstack/shell
+echo 'aws_loaded=yes' > .aws/aws.sh
+echo 'orb_shell=bash' > .orbstack/shell/init.bash
+echo 'orb_shell=zsh' > .orbstack/shell/init.zsh
 project_mise -E work run dotfiles:adopt
 [[ "$(cat .zshrc.[0-9]*)" == original ]]
 [[ "$(cat .ssh/.config.local.[0-9]*)" == 'original ssh' ]]
@@ -110,9 +193,8 @@ EOF
 [[ "$(cat .oh-my-zsh/oh-my-zsh.sh)" == original ]]
 [[ "$(readlink "$shared")" == "$repo/conf/mise/tools.toml" ]]
 [[ "$(readlink "$work")" == "$repo/conf/mise/tools.work.toml" ]]
-[[ "$(readlink .bash_profile.local)" == "$repo/conf/bash/.bash_profile.work" ]]
-[[ "$(readlink .zprofile.local)" == "$repo/conf/zsh/.zprofile.work" ]]
-[[ "$(cat .bashrc.local)" == '# personal Bash' && "$(readlink .zshrc.local)" == personal.zsh ]]
+[[ "$(readlink .config/dotfiles/common.sh)" == "$repo/conf/shell/common.sh" ]]
+[[ "$(readlink .config/dotfiles/work.sh)" == "$repo/conf/shell/work.sh" ]]
 [[ "$(readlink .config/starship.toml)" == "$repo/conf/starship/starship.toml" ]]
 [[ "$(cat "$settings"/.Preferences.sublime-settings.[0-9]*)" == personal ]]
 [[ ! -e "$license" && "$(cat "$package")" == package ]]
@@ -125,9 +207,9 @@ for source in "$repo"/conf/sublime/*.sublime-settings; do
   [[ ! -L "$settings/${source##*/}" ]]
 done
 project_mise dot status --missing >/dev/null
-echo modified > .oh-my-zsh/oh-my-zsh.sh
+echo "plugins_seen=\"\${plugins[*]}\"" > .oh-my-zsh/oh-my-zsh.sh
 project_mise bootstrap --only repos,dotfiles,tools,task --skip-dirty --yes </dev/null
-[[ "$(cat .oh-my-zsh/oh-my-zsh.sh)" == modified ]]
+check_shells work
 [[ "$(grep -c download downloads)" == 2 ]]
 [[ "$(find "$settings" Library/Fonts -name '.*.[0-9]*' | wc -l)" -eq 1 ]]
 
@@ -148,17 +230,18 @@ EOF
 # Remove only matching work links. Running again with no matches is safe.
 rm "$repo/.miserc.local.toml"
 project_mise run work:remove
-for overlay in .bash_profile.local .zprofile.local .ssh/config.local "$work"; do
+for overlay in .config/dotfiles/work.sh .ssh/config.local "$work"; do
   [[ ! -L "$overlay" ]]
 done
-echo personal > .zprofile.local
+echo '# unrelated' > .config/dotfiles/work.sh
 ln -s "$HOME/.config/mise/config.toml" "$work"
 project_mise run work:remove
-[[ "$(cat .zprofile.local)" == personal ]]
-[[ "$(cat .bashrc.local)" == '# personal Bash' && "$(readlink .zshrc.local)" == personal.zsh ]]
+[[ "$(cat .config/dotfiles/work.sh)" == '# unrelated' ]]
+[[ "$(readlink .zshrc.local)" == personal.zsh ]]
 [[ "$(readlink "$work")" == "$HOME/.config/mise/config.toml" ]]
 [[ "$(cat .config/mise/config.toml)" == '[settings]' ]]
 project_mise dot status --missing >/dev/null
+check_shells shared
 
 MISE_CONFIG_DIR="$HOME/custom config" project_mise dot apply --yes "$HOME/custom config/conf.d/10-dotfiles.toml"
 [[ "$(readlink 'custom config/conf.d/10-dotfiles.toml')" == "$repo/conf/mise/tools.toml" ]]
@@ -173,21 +256,6 @@ if project_mise dot apply --yes "$HOME/.config/starship.toml" > failed-apply.log
 fi
 [[ "$(cat .config/starship.toml)" == 'personal prompt' ]]
 mv "$repo/conf/starship/missing" "$repo/conf/starship/starship.toml"
-
-# An existing shell may still have the old alias when .zshrc is reloaded.
-: > log
-PATH="$tmp/stubs:$PATH" /bin/zsh -efc '
-  alias swup=false
-  MYDIR="$1/conf/zsh"
-  source "$MYDIR/configs/3-aliases.sh"
-  swup --dry-run
-  swup
-  if swup --dry-run extra 2>/dev/null; then exit 1; fi
-' zsh "$repo"
-diff -u - log <<EOF
-mise -C $repo run --dry-run update
-mise -C $repo run update
-EOF
 
 mkdir "$tmp/runner"
 env -i HOME="$tmp/runner" PATH="$tmp/stubs:$PATH" MISE_OFFLINE=1 "$mise_bin" -C "$repo" run update
