@@ -1,3 +1,0 @@
-[user]
-	name = {{ env.PUBLIC_NAME | json_encode }}
-	email = {{ env.PUBLIC_EMAIL | json_encode }}

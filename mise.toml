@@ -2,7 +2,7 @@
 task.run_auto_install = false
 
 [bootstrap.hooks]
-pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/minimal.brewfile'
+pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile'
 # Only swup upgrades formulae, including those installed outside the Brewfiles.
 post-packages = 'if [ "${DOTFILES_SWUP:-}" = 1 ]; then brew upgrade --formula; fi'
 # Hooks run outside the task environment. Pass the selected profiles to the status check.
@@ -24,14 +24,21 @@ LoadPrefsFromCustomFolder = true
 "~/.ssh/config" = { source = "conf/ssh/config", mode = "symlink" }
 "~/.config/starship.toml" = { source = "conf/starship/starship.toml", mode = "symlink" }
 
+# Git owns identities and conditional includes. Manage only this one include.
+"~/.config/dotfiles/gitconfig" = { source = "conf/git/config", mode = "symlink" }
+"~/.gitconfig/dotfiles" = { block = '''
+[include]
+    path = ~/.config/dotfiles/gitconfig
+''' }
+
 "~/Library/Fonts/MonacoNerdFont-Regular.ttf" = { source = "fonts/MonacoNerdFont-Regular.ttf", mode = "copy" }
 "~/Library/Fonts/MonacoNerdFontMono-Regular.ttf" = { source = "fonts/MonacoNerdFontMono-Regular.ttf", mode = "copy" }
 
-# Sublime and Package Control write to these files. Keep those edits local.
-"~/Library/Application Support/Sublime Text/Packages/User/Package Control.sublime-settings" = { source = "conf/sublime/Package Control.sublime-settings", mode = "copy" }
-"~/Library/Application Support/Sublime Text/Packages/User/Preferences.sublime-settings" = { source = "conf/sublime/Preferences.sublime-settings", mode = "copy" }
-"~/Library/Application Support/Sublime Text/Packages/User/SublimeLinter.sublime-settings" = { source = "conf/sublime/SublimeLinter.sublime-settings", mode = "copy" }
-"~/Library/Application Support/Sublime Text/Packages/User/Terminal.sublime-settings" = { source = "conf/sublime/Terminal.sublime-settings", mode = "copy" }
+# Seed missing files only. Sublime and Package Control own subsequent edits.
+"~/Library/Application Support/Sublime Text/Packages/User/Package Control.sublime-settings" = { source = "conf/sublime/Package Control.sublime-settings", mode = "copy", create_if_missing = true }
+"~/Library/Application Support/Sublime Text/Packages/User/Preferences.sublime-settings" = { source = "conf/sublime/Preferences.sublime-settings", mode = "copy", create_if_missing = true }
+"~/Library/Application Support/Sublime Text/Packages/User/SublimeLinter.sublime-settings" = { source = "conf/sublime/SublimeLinter.sublime-settings", mode = "copy", create_if_missing = true }
+"~/Library/Application Support/Sublime Text/Packages/User/Terminal.sublime-settings" = { source = "conf/sublime/Terminal.sublime-settings", mode = "copy", create_if_missing = true }
 
 # Follow MISE_CONFIG_DIR and XDG_CONFIG_HOME without owning config.toml.
 [dotfiles.shared-tools]
@@ -41,20 +48,18 @@ variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
 
-[tasks."dotfiles:adopt"]
-description = "Back up conflicting regular files and replace them with this checkout's links"
-run = "bash conf/mise/backup.sh adopt"
-
-[tasks.git]
-description = "Apply Git identities and settings (or pass preview or status)"
-env._.file = { path = ".env", optional = true }
-run = "bash conf/git/deploy.sh"
-
-[tasks."sublime:package-control"]
-description = "Install Package Control if missing"
+[tasks.bootstrap]
+description = "Retire legacy links and install Package Control if missing"
 shell = "sh -c"
 run = '''
 set -eu
+# Only retire this checkout's old SSH link after its replacement exists.
+old="$HOME/.ssh/config.local"
+if [ -L "$old" ] && [ "$old" -ef conf/ssh/config.work ] && [ "$old" -ef "$old-orbstack" ]; then
+  unlink "$old"
+fi
+if [ -f .first_run ] && [ ! -L .first_run ] && [ ! -s .first_run ]; then unlink .first_run; fi
+
 dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
 package="$dir/Package Control.sublime-package"
 if [ -s "$package" ]; then exit 0; fi

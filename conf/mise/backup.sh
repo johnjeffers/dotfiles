@@ -1,27 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Read the active targets from mise so the backup list follows both profiles
-# and custom config paths. Git templates have their own backup policy.
-action=${1:-backup}
+# mise's pre-dotfiles hook sees the complete selection, even for a targeted
+# apply. Keep one backup per distinct original across retries and --force.
 mise dot status --json |
-  jq --raw-output0 --arg root "$(pwd -P)" --arg action "$action" '
-    .files[]
-    | select(.origin.config == ($root + "/mise.toml") or .origin.config == ($root + "/mise.work.toml"))
-    | select(.state == "differs")
-    | select(.mode == "symlink" or (.mode == "copy" and $action == "backup"))
-    | .target
+  jq --raw-output0 --arg root "$(pwd -P)" '
+    (.files[], .edits[])
+    | select(.origin.config_root == $root and .state != "applied")
+    | .target // .path
   ' |
   while IFS= read -r -d '' target; do
     if [[ "$target" == \~/* ]]; then target="$HOME/${target#\~/}"; fi
-    [[ -f "$target" && ! -L "$target" ]] || continue
+    if [[ -L "$target" || ( -e "$target" && ! -f "$target" ) ]]; then
+      echo "Refusing to replace $target. Move it aside first." >&2
+      exit 1
+    fi
+    [[ -f "$target" ]] || continue
 
-    # A hidden sibling stays outside the SSH config.local* include glob.
+    # Keep backups out of SSH's config.local* include.
     name="${target##*/}"
-    backup=$(mktemp "${target%/*}/.${name#.}.$(date +%Y%m%d%H%M%S).XXXXXX")
+    prefix="${target%/*}/.${name#.}"
+    for previous in "$prefix".[0-9]*.??????; do
+      if [[ -f "$previous" && ! -L "$previous" ]] && cmp -s "$target" "$previous"; then
+        continue 2
+      fi
+    done
+    backup=$(mktemp "$prefix.$(date +%Y%m%d%H%M%S).XXXXXX")
     cp -p "$target" "$backup"
     echo "Backed up $target to $backup"
-    if [[ "$action" == adopt ]]; then
-      mise --no-hooks dot apply --yes --force "$target" </dev/null
-    fi
   done

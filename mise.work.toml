@@ -1,9 +1,16 @@
 [bootstrap.hooks]
-pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/work.brewfile'
+pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile.work'
+# Remember first-time work setup for swup. --save-env would affect every project.
+final = '''
+cd {{ config_root | quote }}
+if [ ! -e .miserc.local.toml ] && [ ! -L .miserc.local.toml ]; then
+  echo 'env = ["work"]' > .miserc.local.toml
+fi
+'''
 
 [dotfiles]
 "~/.config/dotfiles/work.sh" = { source = "conf/shell/work.sh", mode = "symlink" }
-"~/.ssh/config.local" = { source = "conf/ssh/config.work", mode = "symlink" }
+"~/.ssh/config.local-orbstack" = { source = "conf/ssh/config.work", mode = "symlink" }
 
 [dotfiles.work-tools]
 source = "conf/mise/tools.work.toml"

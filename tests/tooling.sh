@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 repo="$tmp/dotfiles test"
 mkdir -p "$repo" "$tmp/bin" "$tmp/home/.config/mise"
-cp -R brew conf fonts mise*.toml mise-tasks "$repo/"
+cp -R Brewfile Brewfile.work conf fonts mise*.toml "$repo/"
 ln -s "$mise_bin" "$tmp/bin/mise"
 ln -s "$jq_bin" "$tmp/bin/jq"
 
@@ -68,7 +68,7 @@ function check_shells() {
           fi
           if [[ "$SH_NAME" == zsh && "$MODE" != login ]]; then
             whence git-pull-dirs dockerhub-tags >/dev/null
-            for helper in ssologin ecrlogin tf tfunlock ecs-exec kgn kset nodeview; do
+            for helper in ssologin ecrlogin tf ecs-exec kgn kset watch-rds-status; do
               if whence "$helper" >/dev/null; then [[ "$PROFILE" == work ]]; else [[ "$PROFILE" == shared ]]; fi
             done
             if [[ "$PROFILE" == work ]]; then
@@ -93,10 +93,8 @@ function check_shells() {
 
 cat > "$tmp/bin/brew" <<'SH'
 #!/bin/sh
-if [ "${0##*/}" = sudo ] && [ "$1" != scutil ]; then exit 1; fi
 echo "${0##*/} $*" >> "$HOME/log"
 SH
-ln -s brew "$tmp/bin/sudo"
 cat > "$tmp/bin/curl" <<'SH'
 #!/bin/sh
 set -eu
@@ -123,10 +121,10 @@ license="$settings/Theme - Monokai Pro.sublime-settings"
 
 # These settings affect the real Mac even with a temporary HOME. Only read or preview them.
 echo "Testing macOS profiles"
-project_mise -E base,home,work bootstrap --dry-run > preview.log 2>&1
+project_mise -E work bootstrap --dry-run > preview.log 2>&1
 grep -Fq "$repo/conf/iterm" preview.log
 grep -Fq 'com.googlecode.iterm2 PrefsCustomFolder' preview.log
-for profiles in base,home,work firewall; do
+for profiles in work firewall; do
   project_mise -E "$profiles" bootstrap macos defaults status --json | jq -e '
     .macos_defaults.entries | length == 2 and all(.domain == "com.googlecode.iterm2")
   ' >/dev/null
@@ -139,27 +137,25 @@ project_mise -E desktop bootstrap macos defaults status --json | jq -e --arg hom
   any(.key == "NewWindowTargetPath" and .value == ("file://" + $home)) and
   all(.key != "persistent-apps" and .key != "tilesize" and .key != "WarnOnEmptyTrash")
 ' >/dev/null
-project_mise -E base,home,work,desktop bootstrap firewall status --json | jq -se 'flatten == []' >/dev/null
+project_mise -E work,desktop bootstrap firewall status --json | jq -se 'flatten == []' >/dev/null
 project_mise -E firewall bootstrap firewall status --json | jq -e '
   length == 1 and .[0].id.name == "macos" and .[0].desired == "enabled"
 ' >/dev/null
 [[ ! -e log && ! -e .zshrc && ! -e downloads && ! -e .oh-my-zsh ]]
 
 project_mise bootstrap --only packages --yes
-[[ "$(cat log)" == "brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile" ]]
+[[ "$(cat log)" == "brew bundle install --no-upgrade --file $repo/Brewfile" ]]
 : > log
-project_mise -E base,home,work bootstrap --only packages --yes
+project_mise -E work bootstrap --only packages --yes
 diff -u - log <<EOF
-brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile
-brew bundle install --no-upgrade --file $repo/brew/base.brewfile
-brew bundle install --no-upgrade --file $repo/brew/home.brewfile
-brew bundle install --no-upgrade --file $repo/brew/work.brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile.work
 EOF
 [[ ! -e .zshrc && ! -e downloads ]]
 
 # A failed Package Control download can be retried. No license prompt at bootstrap.
 touch fail-download
-if project_mise run sublime:package-control > failed-download.log 2>&1; then
+if project_mise bootstrap --only task --yes > failed-download.log 2>&1; then
   echo "Expected a failed download to stop installation" >&2
   exit 1
 fi
@@ -170,21 +166,29 @@ rm fail-download
 # Existing regular files are backed up before explicitly adopting the links.
 mkdir .ssh
 echo original > .zshrc
-echo 'original ssh' > .ssh/config.local
+echo personal > .ssh/personal
+ln -s personal .ssh/config.local
 echo 'personal_login=bash' > .bash_profile.local
 echo 'personal_login=zsh' > .zprofile.local
 echo 'personal_rc=bash' > .bashrc.local
 echo 'personal_rc=zsh' > personal.zsh
 ln -s personal.zsh .zshrc.local
-mkdir -p .aws .orbstack/shell
+mkdir -p .aws .orbstack/shell git/inversoft/fusionauth-eng/fusionauth-developer
+touch git/inversoft/fusionauth-eng/fusionauth-developer/setup.sh
+chmod +x git/inversoft/fusionauth-eng/fusionauth-developer/setup.sh
 echo 'aws_loaded=yes' > .aws/aws.sh
 echo 'orb_shell=bash' > .orbstack/shell/init.bash
 echo 'orb_shell=zsh' > .orbstack/shell/init.zsh
-project_mise -E work run dotfiles:adopt
+# A failed setup followed by an explicit retry must back up each original once.
+if project_mise -E work dot apply --yes > conflict.log 2>&1; then
+  echo "Expected a regular shell file to block a link" >&2
+  exit 1
+fi
+[[ "$(cat .zshrc)" == original ]]
+project_mise -E work dot apply --yes --force "$HOME/.zshrc"
 [[ "$(cat .zshrc.[0-9]*)" == original ]]
-[[ "$(cat .ssh/.config.local.[0-9]*)" == 'original ssh' ]]
 [[ "$(readlink .zshrc)" == "$repo/conf/zsh/.zshrc" ]]
-[[ "$(readlink .ssh/config.local)" == "$repo/conf/ssh/config.work" ]]
+[[ "$(readlink .ssh/config.local)" == personal ]]
 [[ ! -e .bashrc && ! -e .ssh/config ]]
 
 # Exercise a real clone without network access or a shell installer.
@@ -196,11 +200,12 @@ git config --file "$HOME/.gitconfig" "url.$tmp/ohmyzsh.insteadOf" https://github
 mkdir -p "$settings"
 echo personal > "$settings/Preferences.sublime-settings"
 echo 'env = ["work"]' > "$repo/.miserc.local.toml"
+touch "$repo/.first_run"
 : > log
 project_mise bootstrap --only packages,repos,dotfiles,tools,task --skip-dirty --yes </dev/null
 diff -u - log <<EOF
-brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile
-brew bundle install --no-upgrade --file $repo/brew/work.brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile.work
 EOF
 [[ "$(cat .oh-my-zsh/oh-my-zsh.sh)" == original ]]
 [[ "$(readlink "$shared")" == "$repo/conf/mise/tools.toml" ]]
@@ -208,14 +213,17 @@ EOF
 [[ "$(readlink .config/dotfiles/common.sh)" == "$repo/conf/shell/common.sh" ]]
 [[ "$(readlink .config/dotfiles/work.sh)" == "$repo/conf/shell/work.sh" ]]
 [[ "$(readlink .config/starship.toml)" == "$repo/conf/starship/starship.toml" ]]
-[[ "$(cat "$settings"/.Preferences.sublime-settings.[0-9]*)" == personal ]]
+[[ "$(cat "$settings/Preferences.sublime-settings")" == personal ]]
+[[ "$(readlink .ssh/config.local)" == personal && "$(cat .ssh/config.local)" == personal ]]
+[[ "$(readlink .ssh/config.local-orbstack)" == "$repo/conf/ssh/config.work" ]]
+[[ ! -e "$repo/.first_run" ]]
 [[ ! -e "$license" && "$(cat "$package")" == package ]]
 for font in MonacoNerdFont-Regular.ttf MonacoNerdFontMono-Regular.ttf; do
   cmp "Library/Fonts/$font" "$repo/fonts/$font"
   [[ ! -L "Library/Fonts/$font" ]]
 done
 for source in "$repo"/conf/sublime/*.sublime-settings; do
-  cmp "$source" "$settings/${source##*/}"
+  [[ "$source" == */Preferences.sublime-settings ]] || cmp "$source" "$settings/${source##*/}"
   [[ ! -L "$settings/${source##*/}" ]]
 done
 project_mise dot status --missing >/dev/null
@@ -224,7 +232,8 @@ project_mise bootstrap --only repos,dotfiles,tools,task --skip-dirty --yes </dev
 check_shells work
 [[ ! -e "$repo/.env" ]]
 [[ "$(grep -c download downloads)" == 2 ]]
-[[ "$(find "$settings" Library/Fonts -name '.*.[0-9]*' | wc -l)" -eq 1 ]]
+[[ "$(find "$settings" Library/Fonts -name '.*.[0-9]*' | wc -l)" -eq 0 ]]
+[[ "$(find . -maxdepth 1 -name '.zshrc.[0-9]*' | wc -l)" -eq 1 ]]
 
 # Simulate a new release and a missing pinned tool with a local asdf plugin.
 mkdir -p "$tmp/plugin/bin"
@@ -245,7 +254,7 @@ printf '[tools]\npinned = "1.0.0"\n' > "$repo/conf/mise/tools.work.toml"
 mkdir project
 echo 'env = ["home"]' > project/.miserc.local.toml
 printf '[bootstrap.hooks]\npre-packages = "exit 42"\n' > project/mise.toml
-echo 'env = ["base", "work"]' > "$repo/.miserc.local.toml"
+echo 'env = ["work", "desktop", "firewall"]' > "$repo/.miserc.local.toml"
 echo 'personal edit' > "$settings/Preferences.sublime-settings"
 for shell in bash zsh; do
   echo "Testing swup in $shell"
@@ -272,39 +281,32 @@ swup
 [[ "$PWD" == "$HOME/project" && "$MISE_ENV" == home ]]
 SH
   diff -u - log <<EOF
-brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile
-brew bundle install --no-upgrade --file $repo/brew/base.brewfile
-brew bundle install --no-upgrade --file $repo/brew/work.brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile
+brew bundle install --no-upgrade --file $repo/Brewfile.work
 brew upgrade --formula
 EOF
   [[ "$(cat "$settings/Preferences.sublime-settings")" == "personal edit" ]]
   [[ -d "$installs/demo/2.0.0/bin" && -d "$installs/pinned/1.0.0/bin" && ! -d "$installs/pinned/2.0.0" ]]
 done
-cp "$repo/conf/sublime/Preferences.sublime-settings" "$settings/"
+printf '[tools]\nnode = "path:%s"\n' "$tmp" > "$repo/conf/mise/tools.toml"
+printf '[tools]\nhelm = "path:%s"\n' "$tmp" > "$repo/conf/mise/tools.work.toml"
 
-# Optional, interactive actions are separate from bootstrap.
-printf 'test@example.org\ntest-key\n' | project_mise run sublime:license
-project_mise run sublime:license </dev/null
-jq -e '.email == "test@example.org" and .license_key == "test-key"' "$license" >/dev/null
-: > log
-printf '\n' | project_mise run hostname
-[[ ! -s log ]]
-printf 'test-mac\n' | project_mise run hostname
-diff -u - log <<EOF
-sudo scutil --set ComputerName test-mac
-sudo scutil --set HostName test-mac.local
-sudo scutil --set LocalHostName test-mac
-EOF
-
-# Remove only matching work links. Running again with no matches is safe.
+# Migrate only the old managed link. Unapplying work must keep unrelated files.
+echo 'env = ["work"]' > "$repo/.miserc.local.toml"
+mv .ssh/config.local .ssh/preserved
+ln -s "$repo/conf/ssh/config.work" .ssh/config.local
+project_mise bootstrap --only task --yes
+[[ ! -L .ssh/config.local && -L .ssh/config.local-orbstack ]]
+mv .ssh/preserved .ssh/config.local
 rm "$repo/.miserc.local.toml"
-project_mise run work:remove
-for overlay in .config/dotfiles/work.sh .ssh/config.local "$work"; do
+project_mise bootstrap unapply work --yes
+[[ "$(readlink .ssh/config.local)" == personal ]]
+for overlay in .config/dotfiles/work.sh .ssh/config.local-orbstack "$work"; do
   [[ ! -L "$overlay" ]]
 done
 echo '# unrelated' > .config/dotfiles/work.sh
 ln -s "$HOME/.config/mise/config.toml" "$work"
-project_mise run work:remove
+project_mise bootstrap unapply work --yes
 [[ "$(cat .config/dotfiles/work.sh)" == '# unrelated' ]]
 [[ "$(readlink .zshrc.local)" == personal.zsh ]]
 [[ "$(readlink "$work")" == "$HOME/.config/mise/config.toml" ]]
@@ -352,59 +354,116 @@ fi
 [[ "$(cat .config/starship.toml)" == 'personal prompt' ]]
 mv "$repo/conf/starship/missing" "$repo/conf/starship/starship.toml"
 
-# Check both standalone Git setup and bootstrap with a configured .env.
+echo "Testing existing Git identities and local edits"
 mkdir "$tmp/git home" "$tmp/volume"
 export HOME="$tmp/git home"
 project_mise trust
 ln -s "$tmp/volume" "$HOME/git"
 cd "$repo"
-echo '[alias]' > "$HOME/.gitconfig"
-if project_mise run git > "$tmp/missing.log" 2>&1; then
-  echo "Expected missing Git identities to stop deployment" >&2
-  exit 1
-fi
-[[ "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
-project_mise bootstrap --only task --yes </dev/null
-[[ ! -e .env ]]
-[[ ! -d "$HOME/git/personal" && "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
-# Drive the same first-run prompt a new Mac sees in an interactive terminal.
-env -i HOME="$HOME" PATH="$PATH" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file /usr/bin/expect <<'EOF'
-set timeout 10
-spawn mise bootstrap --only task --yes
-expect {
-  "Configure Git identities now?" {send "y\r"}
-  timeout {exit 1}
-  eof {exit 1}
-}
-expect "Personal name"
-send "Personal Example\rpersonal@example.org\r\r"
-send "Public Example\rpublic@example.org\r~/git/public repos\r"
-send "Work Example\rwork@example.org\r~/git/work\r"
-expect eof
-exit [lindex [wait] 3]
-EOF
-[[ -s .env ]]
-project_mise run git preview
-project_mise run git
-project_mise run git status >/dev/null
-[[ -d "$HOME/git/personal" && ! -e "$HOME/.zshrc" ]]
-[[ "$(cat "$HOME"/.local/state/dotfiles/git-*/global.gitconfig)" == '[alias]' ]]
-[[ "$(git config --global commit.gpgsign)" == true ]]
-[[ "$(git config --global gpg.format)" == ssh ]]
-[[ "$(git config --global --path user.signingkey)" == "$HOME/.ssh/id_ed25519.pub" ]]
-[[ "$(git config --global push.autoSetupRemote)" == true ]]
-[[ "$(git config --global fetch.prune)" == true ]]
-[[ "$(git config --global url.git@github.com:.insteadOf)" == https://github.com/ ]]
+# An old, incomplete .env must never be necessary or override Git.
+printf '%s\n' 'MY_NAME=Legacy' 'WORK_NAME=' 'WORK_EMAIL=' 'BREW_WORK=true' > .env
+git config --global user.name Personal
+git config --global user.email personal@example.org
+git config --global alias.custom status
+cp "$HOME/.gitconfig" "$tmp/original-git"
+project_mise dot apply --yes
+cmp "$tmp/original-git" "$HOME"/.gitconfig.[0-9]*
+[[ "$(git config user.name)" == Personal && "$(git config alias.custom)" == status ]]
+[[ "$(git config commit.gpgsign)" == true && "$(git config gpg.format)" == ssh ]]
+[[ "$(git config --path user.signingkey)" == "$HOME/.ssh/id_ed25519.pub" ]]
+[[ "$(git config push.autoSetupRemote)" == true && "$(git config fetch.prune)" == true ]]
+[[ "$(git config url.git@github.com:.insteadOf)" == https://github.com/ ]]
+for root in 'public repos' work; do
+  dir="$tmp/volume/$root"
+  mkdir -p "$dir"
+  git config --file "$dir/.gitconfig" user.email "${root%% *}@example.org"
+  git config --global "includeIf.gitdir/i:$dir/.path" "$dir/.gitconfig"
+done
+git config --global alias.custom log
+project_mise dot apply --yes
+[[ "$(git config alias.custom)" == log && "$(grep -c '^\[include\]' "$HOME/.gitconfig")" == 1 ]]
 for root in personal 'public repos' work; do
   project="$tmp/volume/$root/nested/project"
   git init -q "$project"
   [[ "$(git -C "$project" config user.email)" == "${root%% *}@example.org" ]]
   [[ "$(git -C "$HOME/git/$root/nested/project" config user.email)" == "${root%% *}@example.org" ]]
 done
-[[ "$(git -C "$project" config user.name)" == 'Work Example' ]]
-echo 'BREW_WORK=true' >> .env
-cp .env "$tmp/legacy.env"
-project_mise -E work bootstrap --only task --yes
-cmp .env "$tmp/legacy.env"
-project_mise run git status >/dev/null
-[[ "$(find "$HOME/.local/state/dotfiles" -name 'git-*' | wc -l)" -eq 1 ]]
+
+echo "Testing fresh setup from a local Git remote"
+export HOME="$tmp/fresh"
+mkdir -p "$HOME"
+cd "$HOME"
+git init -q "$repo"
+git -C "$repo" add Brewfile Brewfile.work conf fonts mise*.toml
+git -C "$repo" -c user.name=Test -c user.email=test@example.org commit -qm initial
+fresh="$HOME/git/personal/dotfiles"
+env -i PATH="$PATH" HOME="$HOME" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file \
+  "$mise_bin" bootstrap --from "$repo" --from-dir "$fresh" --only packages,dotfiles,tools,task,final-hook --yes
+[[ "$(cat log)" == "brew bundle install --no-upgrade --file $fresh/Brewfile" ]]
+[[ -L .zshrc && ! -e .config/dotfiles/work.sh && ! -e "$fresh/.env" ]]
+[[ ! -e "$fresh/.miserc.local.toml" ]]
+[[ -s "$package" && -s .gitconfig && ! -L .gitconfig ]]
+cmp "$settings/Preferences.sublime-settings" "$fresh/conf/sublime/Preferences.sublime-settings"
+git config --global user.name New
+git config --global user.email new@example.org
+[[ "$(git config user.email)" == new@example.org && "$(git config fetch.prune)" == true ]]
+
+echo "Testing Zsh helpers without calling cloud services or Docker"
+env -i HOME="$HOME" PATH="$PATH" /bin/zsh -f <<'ZSH'
+set -e
+source ~/git/personal/dotfiles/conf/zsh/functions/docker.sh
+source ~/git/personal/dotfiles/conf/zsh/functions/git.sh
+source ~/git/personal/dotfiles/conf/zsh/work/aws.sh
+source ~/git/personal/dotfiles/conf/zsh/work/kubernetes.sh
+
+watch() { print -rl -- "$@"; }
+[[ "$(watch-rds-status dev here db-1)" == *describe-db-instances*$'--db-instance-identifier\ndb-1\n'* ]] || exit 1
+[[ "$(watch-rds-snapshot-status dev here snap-1)" == *describe-db-snapshots*$'--db-snapshot-identifier\nsnap-1\n'* ]] || exit 1
+docker() { echo "$@"; }
+[[ "$(docker-purge)" == 'system prune --all' ]] || exit 1
+curl() {
+  case "${@[-1]}" in
+    *page_size=100) echo '{"results":[{"name":"A"},{"name":"skip"}],"next":"https://example.org/page2"}' ;;
+    https://example.org/page2) echo '{"results":[{"name":"another"}],"next":null}' ;;
+    *) return 1 ;;
+  esac
+}
+[[ "$(dockerhub-tags test app '^a')" == $'A\nanother' ]] || exit 1
+mkdir -p ~/.kube
+touch ~/.kube/config ~/.kube/dev ~/.kube/'with spaces'
+kset 2
+[[ "$KUBECONFIG" == "$HOME/.kube/with spaces" ]] || exit 1
+if kset 0 2>/dev/null; then exit 1; fi
+kunset
+[[ -z "$KUBECONFIG" ]] || exit 1
+
+mkdir -p "projects/clean repo/.git" projects/dirty/.git projects/untracked/.git
+cd projects
+git() {
+  case "$3" in
+    rev-parse) [[ "$2" != */untracked ]] ;;
+    status) if [[ "$2" == */dirty ]]; then echo ' M local'; fi ;;
+    *) echo "$@" >> "$HOME/git-calls" ;;
+  esac
+}
+git-pull-dirs
+[[ "$PWD" == "$HOME/projects" && "$(cat ~/git-calls)" == "-C $HOME/projects/clean repo pull --ff-only" ]] || exit 1
+ZSH
+
+echo "Testing work setup and checkout-local selection"
+export HOME="$tmp/new work"
+mkdir "$HOME"
+cd "$HOME"
+fresh="$HOME/git/personal/dotfiles"
+env -i PATH="$PATH" HOME="$HOME" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file \
+  "$mise_bin" -E work bootstrap --from "$repo" --from-dir "$fresh" --only packages,dotfiles,tools,task,final-hook --yes
+[[ -L .config/dotfiles/work.sh && ! -e .config/mise/miserc.local.toml ]]
+[[ "$(cat "$fresh/.miserc.local.toml")" == 'env = ["work"]' ]]
+repo="$fresh"
+project_mise trust
+: > log
+project_mise bootstrap --only packages --yes
+grep -Fxq "brew bundle install --no-upgrade --file $fresh/Brewfile.work" log
+echo 'env = ["work", "desktop"]' > "$fresh/.miserc.local.toml"
+project_mise bootstrap --only final-hook --yes
+[[ "$(cat "$fresh/.miserc.local.toml")" == 'env = ["work", "desktop"]' ]]

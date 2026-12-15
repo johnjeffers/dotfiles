@@ -4,5 +4,6 @@ brew 'gh'
 brew 'hey'
 brew 'httpie'
 brew 'kubectx'
+brew 'libpq'
 
 cask 'orbstack'

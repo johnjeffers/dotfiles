@@ -1,17 +1,28 @@
+brew 'bash'
 brew 'fzf'
 brew 'git'
 brew 'jq'
 brew 'mas'
 brew 'mise'
 brew 'python'
+brew 'ripgrep'
+brew 'shellcheck'
 brew 'starship'
+brew 'telnet'
+brew 'watch'
 brew 'wget'
 brew 'zsh-autosuggestions'
 brew 'zsh-syntax-highlighting'
 
 cask '1password'
+cask 'beyond-compare'
 cask 'firefox'
 cask 'iterm2'
+cask 'logi-options+'
+cask 'signal'
+cask 'sublime-merge'
 cask 'sublime-text'
+cask 'zoom'
 
 mas 'CopyClip', id: 1020812363
+mas 'Pixelmator Pro', id: 1289583905

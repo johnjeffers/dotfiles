@@ -1,3 +1,0 @@
-[user]
-	name = {{ env.WORK_NAME | json_encode }}
-	email = {{ env.WORK_EMAIL | json_encode }}
