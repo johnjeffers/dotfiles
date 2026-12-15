@@ -23,7 +23,15 @@ Setup installs missing software with Homebrew and mise. Mise links configuration
 
 ### Git Configuration
 
-By default, the script creates directories and `.gitconfig` files under `$HOME` that will look something like this:
+Run `mise run git` directly from this checkout to configure Git. It also runs as part of `./setup.sh --all` and `./setup.sh --only git`. On a new machine, copy [.env.example](.env.example) to `.env` if that file is missing, then fill in all three names, emails and repository roots. The interactive setup can also collect these values. Git ignores `.env`.
+
+```sh
+mise run git preview  # list the destinations without writing files
+mise run git          # create the directories, back up changes and apply
+mise run git status   # check all three files
+```
+
+The default layout is
 
 ```
 $HOME
@@ -31,14 +39,14 @@ $HOME
 └─ git
    ├─ personal/
    ├─ public/
-      └─ .gitconfig  <-- public-specific .gitconfig
-   └─ company-name/
+   │  └─ .gitconfig  <-- public-specific .gitconfig
+   └─ mycompany/
       └─ .gitconfig  <-- work-specific .gitconfig
 ```
 
-Each `.gitconfig` is configured with name and email, so you can use different personas for personal, public, and work repos as necessary.
+The global identity applies everywhere except under the public and work roots. Use absolute paths or `~/` paths. The task resolves symlinks before rendering Git's conditional includes, so a repository on a mounted volume gets the correct identity. The work identity is independent of the work software profile.
 
-The actual directory locations can be overridden, and the script will prompt you to confirm or change those locations on its initial run.
+The [Git task](conf/git/deploy.sh) passes those paths and identities to the [Git templates](mise.git.toml). Git deployment is separate from regular `mise dot apply` and `mise bootstrap`. The task replaces whole files and saves changed originals in a timestamped folder under `${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. Edit the [templates](conf/git) to keep custom Git settings across runs.
 
 ### Dotfiles
 
@@ -102,4 +110,4 @@ The [update task](mise.toml) runs in the dotfiles checkout. You can also run `mi
 
 Updates skip setup prompts, configuration writes and explicit cleanup steps. Use each app's updater or the Mac App Store for GUI apps. Run `brew upgrade --cask` separately if you want Homebrew to update eligible casks.
 
-Run `/bin/bash tests/tooling.sh` to check links, copies, backups, app setup, profile switching and update routing in a temporary home. It uses a local Git repository, previews macOS preference writes and stubs downloads and package upgrades.
+Run `/bin/bash tests/tooling.sh` to check links, copies, backups, app setup, Git identity selection, profile switching and update routing in temporary homes. It uses local Git repositories, previews macOS preference writes and stubs downloads and package upgrades.

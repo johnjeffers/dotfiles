@@ -33,6 +33,11 @@ variants = [
 [tasks.bootstrap]
 depends = ["sublime:package-control"]
 
+[tasks.git]
+description = "Apply Git identities and settings (or pass preview or status)"
+env._.file = { path = ".env", optional = true }
+run = "bash conf/git/deploy.sh"
+
 [tasks."sublime:package-control"]
 description = "Install Package Control if missing"
 shell = "sh -c"

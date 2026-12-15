@@ -1,6 +1,6 @@
 [user]
-	name = ${MY_NAME}
-	email = ${MY_EMAIL}
+	name = {{ env.MY_NAME | json_encode }}
+	email = {{ env.MY_EMAIL | json_encode }}
 	signingkey = ~/.ssh/id_ed25519.pub
 [gpg]
 	format = ssh
@@ -12,10 +12,10 @@
 [push]
 	autoSetupRemote = true
 
-[includeIf "gitdir/i:${PUBLIC_REPOS}/**"]
-	path = ${PUBLIC_REPOS}/.gitconfig
-[includeIf "gitdir/i:${WORK_REPOS}/**"]
-	path = ${WORK_REPOS}/.gitconfig
+[includeIf {{ ("gitdir/i:" ~ env.PUBLIC_REPOS ~ "/**") | json_encode }}]
+	path = {{ (env.PUBLIC_REPOS ~ "/.gitconfig") | json_encode }}
+[includeIf {{ ("gitdir/i:" ~ env.WORK_REPOS ~ "/**") | json_encode }}]
+	path = {{ (env.WORK_REPOS ~ "/.gitconfig") | json_encode }}
 
 [url "git@github.com:"]
 	insteadOf = https://github.com/

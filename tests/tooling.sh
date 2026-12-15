@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 repo="$tmp/dotfiles test"
 mkdir -p "$repo" "$tmp/bin" "$tmp/home/.config/mise"
-cp -R setup.sh setup brew conf fonts mise.toml mise.work.toml "$repo/"
+cp -R setup.sh setup brew conf fonts mise.toml mise.work.toml mise.git.toml "$repo/"
 touch "$repo/.first_run"
 
 # Stub installs and upgrades and keep user config out of the test.
@@ -180,3 +180,49 @@ diff -u - "$tmp/runner/log" <<EOF
 brew upgrade --formula
 mise upgrade --global
 EOF
+
+# Git also works directly from mise, without the setup runner or its first-run prompts.
+mkdir "$tmp/git home" "$tmp/git-bin" "$tmp/volume"
+ln -s "$mise_bin" "$tmp/git-bin/mise"
+export HOME="$tmp/git home" PATH="$tmp/git-bin:/usr/bin:/bin" MISE_OFFLINE=1
+unset XDG_STATE_HOME MY_NAME MY_EMAIL PUBLIC_NAME PUBLIC_EMAIL WORK_NAME WORK_EMAIL
+ln -s "$tmp/volume" "$HOME/git"
+cd "$repo"
+echo '[alias]' > "$HOME/.gitconfig"
+if mise run git > "$tmp/missing.log" 2>&1; then
+  echo "Expected missing Git identities to stop deployment" >&2
+  exit 1
+fi
+[[ "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
+cat > .env <<'EOF'
+MY_NAME="Personal Example"
+MY_EMAIL=personal@example.org
+MY_REPOS=~/git/personal
+PUBLIC_NAME="Public Example"
+PUBLIC_EMAIL=public@example.org
+PUBLIC_REPOS="~/git/public repos"
+WORK_NAME="Work Example"
+WORK_EMAIL=work@example.org
+WORK_REPOS="$HOME/git/work"
+EOF
+mise run git preview
+[[ ! -d "$HOME/git/personal" && "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
+mise run git
+mise run git status >/dev/null
+[[ -d "$HOME/git/personal" && ! -e "$HOME/.zshrc" ]]
+[[ "$(cat "$HOME"/.local/state/dotfiles/git-*/global.gitconfig)" == '[alias]' ]]
+[[ "$(git config --global commit.gpgsign)" == true ]]
+[[ "$(git config --global gpg.format)" == ssh ]]
+[[ "$(git config --global --path user.signingkey)" == "$HOME/.ssh/id_ed25519.pub" ]]
+[[ "$(git config --global push.autoSetupRemote)" == true ]]
+[[ "$(git config --global fetch.prune)" == true ]]
+[[ "$(git config --global url.git@github.com:.insteadOf)" == https://github.com/ ]]
+for root in personal 'public repos' work; do
+  project="$tmp/volume/$root/nested/project"
+  git init -q "$project"
+  [[ "$(git -C "$project" config user.email)" == "${root%% *}@example.org" ]]
+  [[ "$(git -C "$HOME/git/$root/nested/project" config user.email)" == "${root%% *}@example.org" ]]
+done
+[[ "$(git -C "$project" config user.name)" == 'Work Example' ]]
+/bin/bash "$repo/setup.sh" --only git
+[[ "$(find "$HOME/.local/state/dotfiles" -name 'git-*' | wc -l)" -eq 1 ]]

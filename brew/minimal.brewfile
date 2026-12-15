@@ -1,5 +1,4 @@
 brew 'git'
-brew 'gettext'
 brew 'mas'
 brew 'mise'
 brew 'python'
