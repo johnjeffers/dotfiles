@@ -1,0 +1,9 @@
+{
+  "linters": {
+    "shellcheck": {
+      "args": [
+        "--shell=bash",
+      ]
+    },
+  },
+}

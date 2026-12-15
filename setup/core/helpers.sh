@@ -14,6 +14,11 @@ function not_symlink()     { if [[ -L "${1}" ]]; then return 1; else return 0; f
 # source "${MYDIR}/setup/core/tests.sh"
 
 
+function app_installed() {
+  [[ -d "/Applications/$1.app" || -d "$HOME/Applications/$1.app" ]]
+}
+
+
 # Output functions
 function info()    { echo -e "${GRAY}${1}${RESET}"; }
 function attn()    { echo -e "${YELLOW}${1}${RESET}"; }
@@ -36,6 +41,13 @@ function create_directory() {
 }
 
 
+# Bootstrap applies a whole section. Keep unrelated global repos, preferences
+# and tool versions out of the app setup commands.
+function run_local_mise() {
+  MISE_CONFIG_DIR="$MYDIR/conf/mise" mise "$@"
+}
+
+
 # Scope mise to the requested module. Never force a conflicting file or directory.
 function apply_dotfiles() {
   if command_missing mise; then
@@ -46,6 +58,10 @@ function apply_dotfiles() {
   for target in "$@"; do
     backup=""
     if file_exists "${target}" && not_symlink "${target}"; then
+      # A matching copy is already deployed. Only back up files that will change.
+      if mise dot status --missing "${target}" >/dev/null; then
+        continue
+      fi
       # Keep backups out of the SSH config.local* include glob.
       name="${target##*/}"
       backup="${target%/*}/.${name#.}.$(date '+%Y%m%d%H%M%S')"

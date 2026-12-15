@@ -1,3 +1,10 @@
+[bootstrap.repos]
+"~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
+
+[bootstrap.settings.macos.defaults."com.googlecode.iterm2"]
+PrefsCustomFolder = "{{ config_root }}/conf/iterm"
+LoadPrefsFromCustomFolder = true
+
 [dotfiles]
 "~/.bash_profile" = { source = "conf/bash/.bash_profile", mode = "symlink" }
 "~/.bashrc" = { source = "conf/bash/.bashrc", mode = "symlink" }
@@ -6,6 +13,15 @@
 "~/.ssh/config" = { source = "conf/ssh/config", mode = "symlink" }
 "~/.config/starship.toml" = { source = "conf/starship/starship.toml", mode = "symlink" }
 
+"~/Library/Fonts/MonacoNerdFont-Regular.ttf" = { source = "fonts/MonacoNerdFont-Regular.ttf", mode = "copy" }
+"~/Library/Fonts/MonacoNerdFontMono-Regular.ttf" = { source = "fonts/MonacoNerdFontMono-Regular.ttf", mode = "copy" }
+
+# Sublime and Package Control write to these files. Keep those edits local.
+"~/Library/Application Support/Sublime Text/Packages/User/Package Control.sublime-settings" = { source = "conf/sublime/Package Control.sublime-settings", mode = "copy" }
+"~/Library/Application Support/Sublime Text/Packages/User/Preferences.sublime-settings" = { source = "conf/sublime/Preferences.sublime-settings", mode = "copy" }
+"~/Library/Application Support/Sublime Text/Packages/User/SublimeLinter.sublime-settings" = { source = "conf/sublime/SublimeLinter.sublime-settings", mode = "copy" }
+"~/Library/Application Support/Sublime Text/Packages/User/Terminal.sublime-settings" = { source = "conf/sublime/Terminal.sublime-settings", mode = "copy" }
+
 # Follow MISE_CONFIG_DIR and XDG_CONFIG_HOME without owning config.toml.
 [dotfiles.shared-tools]
 source = "conf/mise/tools.toml"
@@ -13,6 +29,26 @@ mode = "symlink"
 variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
+
+[tasks.bootstrap]
+depends = ["sublime:package-control"]
+
+[tasks."sublime:package-control"]
+description = "Install Package Control if missing"
+shell = "sh -c"
+run = '''
+set -eu
+dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
+package="$dir/Package Control.sublime-package"
+if [ -s "$package" ]; then exit 0; fi
+
+mkdir -p "$dir"
+tmp=$(mktemp "$dir/.package-control.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
+test -s "$tmp"
+mv "$tmp" "$package"
+'''
 
 [tasks.update]
 description = "Upgrade Homebrew formulae and global mise tools"

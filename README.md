@@ -40,15 +40,17 @@ Each `.gitconfig` is configured with name and email, so you can use different pe
 
 The actual directory locations can be overridden, and the script will prompt you to confirm or change those locations on its initial run.
 
-### Dotfile Symlinks
+### Dotfiles
 
 [mise.toml](mise.toml) declares the shared Bash, Zsh, SSH, Starship and mise tool links. [mise.work.toml](mise.work.toml) adds the shell and SSH `.local` files and the work tool list. Editing a linked file edits its source in this checkout.
 
+Mise copies the two [Monaco Nerd Fonts](fonts) and four [Sublime Text settings files](conf/sublime) as regular files. Sublime and Package Control can then save changes locally. To keep those changes across setups, edit the corresponding files in this checkout.
+
 Use the existing setup modules for first-time installation and profile changes. Setup reads `BREW_WORK` from `.env` and asks mise to apply only the selected modules. For example, `./setup.sh --only zsh` handles only Zsh. To switch profiles, set `BREW_WORK` to `true` or `false`, then run `./setup.sh --only mise,bash,zsh,ssh`. Switching off work removes matching work links and keeps personal files and unrelated symlinks.
 
-Setup moves an existing regular file to a hidden, timestamped backup next to the original before linking it. If deployment fails and the destination is empty, setup restores the backup. The Starship module still copies missing fonts and the iTerm2 module points at the [preferences folder](conf/iterm).
+Setup moves an existing regular file to a hidden, timestamped backup next to the original before replacing it. It skips matching copies. If deployment fails and the destination is empty, setup restores the backup.
 
-To inspect or apply the links directly, run these commands from the checkout. Use `-E work` for work machines and omit it for shared links only. The native commands use mise's environment selection independently of `.env`.
+To inspect or apply the files directly, run these commands from the checkout. Use `-E work` for work machines and omit it for shared files only. The native commands use mise's environment selection independently of `.env`.
 
 ```sh
 mise -E work dot status
@@ -56,7 +58,22 @@ mise -E work dot apply --dry-run
 mise -E work dot apply
 ```
 
-Direct `mise dot apply` stops at conflicting regular files and can repoint existing symlinks. Review the preview first. Omitting `-E work` leaves previously deployed work links in place. Use the setup command above to remove them. Direct link deployment skips software and font installation.
+Review the preview first. **Direct `mise dot apply` overwrites changed copies without setup's backups.** For links, it stops at conflicting regular files and can repoint existing symlinks. Omitting `-E work` leaves previously deployed work links in place. Use the setup command above to remove them.
+
+### Terminal and Sublime Text
+
+After installing the apps, run `./setup.sh --only ohmyzsh,starship,iterm,sublime` or select individual modules.
+
+| Module | What mise does |
+| --- | --- |
+| `ohmyzsh` | Clones Oh My Zsh into `~/.oh-my-zsh` if missing. Setup leaves existing local edits alone. The `zsh` module owns `.zshrc`. |
+| `starship` | Links the prompt config and copies both fonts into `~/Library/Fonts`. |
+| `iterm` | Sets iTerm2's custom preferences folder to [conf/iterm](conf/iterm) in this checkout and enables loading it. |
+| `sublime` | Installs Package Control if missing and copies the package list, preferences, SublimeLinter and Terminal settings. |
+
+The `sublime` module prompts for a missing Monokai Pro license and keeps it local. Mise leaves that file alone. Close Sublime Text before reapplying its settings so it can finish saving changes.
+
+To preview these steps with mise, run `mise bootstrap --only repos,dotfiles,macos-defaults,task --dry-run` from the checkout. This includes all shared dotfiles. Add `-E work` before `bootstrap` to include work links. The `bootstrap` task runs `sublime:package-control`, which you can also run separately with `mise run --skip-tools sublime:package-control`.
 
 ### Install Software with Brew
 
@@ -85,4 +102,4 @@ The [update task](mise.toml) runs in the dotfiles checkout. You can also run `mi
 
 Updates skip setup prompts, configuration writes and explicit cleanup steps. Use each app's updater or the Mac App Store for GUI apps. Run `brew upgrade --cask` separately if you want Homebrew to update eligible casks.
 
-Run `/bin/bash tests/tooling.sh` to check link deployment, backups, profile switching and update routing in a temporary home. It runs mise's dotfile commands and task runner with package installs and upgrades stubbed out.
+Run `/bin/bash tests/tooling.sh` to check links, copies, backups, app setup, profile switching and update routing in a temporary home. It uses a local Git repository, previews macOS preference writes and stubs downloads and package upgrades.
