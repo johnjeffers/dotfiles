@@ -32,11 +32,5 @@ fi
 alias c='clear'
 alias watch='watch '
 
-unalias swup 2>/dev/null || true
-swup() {
-  if (( $# > 1 )) || [[ $# == 1 && "$1" != --dry-run ]]; then
-    echo "Usage: swup [--dry-run]" >&2
-    return 2
-  fi
-  MISE_TASK_RUN_AUTO_INSTALL=false mise -C "$DOTFILES_ROOT" run "$@" update
-}
+# Start mise in the checkout so its .miserc.local.toml selects the profiles.
+alias swup='/usr/bin/env -u MISE_ENV -C "$DOTFILES_ROOT" DOTFILES_SWUP=1 mise bootstrap --only packages,tools --upgrade'

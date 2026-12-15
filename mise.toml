@@ -3,6 +3,8 @@ task.run_auto_install = false
 
 [bootstrap.hooks]
 pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/brew/minimal.brewfile'
+# Only swup upgrades formulae, including those installed outside the Brewfiles.
+post-packages = 'if [ "${DOTFILES_SWUP:-}" = 1 ]; then brew upgrade --formula; fi'
 # Hooks run outside the task environment. Pass the selected profiles to the status check.
 pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(value=[]) | join(sep=",") | quote }} bash conf/mise/backup.sh'
 
@@ -39,17 +41,6 @@ variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
 
-[tasks.bootstrap]
-description = "Finish app setup and configure Git when .env is present"
-depends = ["sublime:package-control"]
-run = '''
-if [ -f .env ]; then
-  mise run --skip-tools git
-else
-  echo "Skipping Git. Run mise run git:init to create .env, then mise run git."
-fi
-'''
-
 [tasks."dotfiles:adopt"]
 description = "Back up conflicting regular files and replace them with this checkout's links"
 run = "bash conf/mise/backup.sh adopt"
@@ -75,7 +66,3 @@ curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
 test -s "$tmp"
 mv "$tmp" "$package"
 '''
-
-[tasks.update]
-description = "Upgrade Homebrew formulae and global mise tools"
-run = ["brew upgrade --formula", "mise upgrade --global"]

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#MISE description="Finish app setup and configure Git identities"
+#MISE depends=["sublime:package-control"]
+#MISE raw=true
+set -euo pipefail
+
+function identity() {
+  local prefix="$1" label="$2" default="$3" name email root
+  read -r -p "$label name: " name
+  read -r -p "$label email: " email
+  read -r -p "$label repository directory [$default]: " root
+  if [[ ! "$name" =~ [^[:space:]] || ! "$email" =~ [^[:space:]] ]]; then
+    echo "Both name and email are required." >&2
+    exit 1
+  fi
+  printf '%s\n%s\n%s\n' "$name" "$email" "${root:-$default}" |
+    jq -Rnr --arg p "$prefix" '$p + "_NAME=" + (input | @json),
+      $p + "_EMAIL=" + (input | @json), $p + "_REPOS=" + (input | @json)' >> "$tmp"
+}
+
+if [[ ! -e .env && ! -L .env ]]; then
+  answer=""
+  if [[ -t 0 ]]; then
+    read -r -p "Configure Git identities now? [y/N] " answer || exit 0
+  fi
+  if [[ ! "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+    echo "Skipping Git. Run mise bootstrap again to configure it."
+    exit 0
+  fi
+
+  umask 077
+  tmp=$(mktemp .env.tmp.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  identity MY Personal "$HOME/git/personal"
+  identity PUBLIC Public "$HOME/git/public"
+  identity WORK Work "$HOME/git/mycompany"
+  ln "$tmp" .env
+fi
+
+mise run --skip-tools git

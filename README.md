@@ -1,256 +1,117 @@
 # dotfiles
 
-Run [`mise bootstrap`](https://mise.jdx.dev/bootstrap.html) from this checkout to set up an Apple Silicon Mac. Use `swup` from any directory to upgrade installed tools.
+For Apple Silicon Macs. **Run `mise bootstrap` from this checkout to set up a Mac. Use `swup` from anywhere to install and update software.**
 
-| Starting point | What to do |
-| --- | --- |
-| This Mac used `setup.sh` | [Migrate the existing checkout](#migrate-an-existing-mac) |
-| This is a fresh macOS installation | [Set up a new Mac](#set-up-a-new-mac) |
-| This Mac already uses mise for dotfiles | [Update software or pull dotfile changes](#everyday-use) |
+## First setup
 
-> [!WARNING]
-> Review these personal defaults before running `mise trust`. Applying them can replace existing settings. Keep the checkout in place because the shell configs, tool lists and iTerm2 preferences point into it.
-
-## Migrate an existing Mac
-
-### 1. Update the checkout in place
-
-Start in your existing dotfiles directory. Check for local changes and save any uncommitted work before pulling.
-
-```sh
-git status --short
-```
-
-Keep this terminal open until bootstrap finishes. The pull updates your linked shell files immediately, and bootstrap creates the new links they need.
-
-```sh
-brew update
-brew install mise jq
-git pull --ff-only
-mise trust
-```
-
-### 2. Move software choices into profiles
-
-Keep the existing `.env`. Check the three names, emails and repository paths against [.env.example](.env.example). If the file is missing, follow [Git identities](#git-identities) to create it or skip Git setup.
-
-For each old flag set to `true`, add the corresponding profile to `.miserc.local.toml` in the checkout. Both files are Git-ignored.
-
-| Old flag in `.env` | Profile |
-| --- | --- |
-| `BREW_BASE` | `base` |
-| `BREW_HOME` | `home` |
-| `BREW_WORK` | `work` |
-
-For example, if `BREW_BASE` and `BREW_WORK` were true, use this in `.miserc.local.toml`.
-
-```toml
-env = ["base", "work"]
-```
-
-Leave the file absent for the minimal setup. The old `BREW_*` entries and `.first_run` marker are unused. You can remove them after migration. The [desktop and firewall profiles](#macos-preferences-and-firewall) are separate choices, even if you ran the old macOS preferences script.
-
-### 3. Apply and check the migration
-
-Follow [Preview, apply and verify](#preview-apply-and-verify) below. After a successful bootstrap, check these leftovers from the old setup.
-
-- Inspect `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local` and `~/.zshrc.local` with `readlink`. Remove only dangling links to retired `.work` files in this checkout. Keep personal overrides.
-- Check `~/.config/mise/config.toml` for old tool versions that override the [shared](conf/mise/tools.toml) or [work](conf/mise/tools.work.toml) versions. Keep machine-specific settings.
-- Previously installed apps, Python tools and virtual environments stay in place. If this Mac no longer needs work settings, see [removing the work profile](#removing-the-work-profile).
-
-## Set up a new Mac
-
-### 1. Install the prerequisites
-
-Run `xcode-select --install` and wait for Command Line Tools to finish installing. Install [Homebrew](https://brew.sh/), then load it in the current terminal and install mise and jq.
+**New Mac** — Run `xcode-select --install` and wait for Command Line Tools. Install [Homebrew](https://brew.sh/), then clone the repo into its permanent location.
 
 ```sh
 eval "$(/opt/homebrew/bin/brew shellenv)"
-brew install mise jq
-```
-
-### 2. Clone into a permanent location
-
-Choose a permanent directory for the checkout. This example uses `~/git/personal`.
-
-```sh
 mkdir -p ~/git/personal
 cd ~/git/personal
 git clone https://github.com/johnjeffers/dotfiles.git
 cd dotfiles
+```
+
+**Coming from `setup.sh`** — Use your existing checkout. Save local edits, run `git pull --ff-only` and keep the terminal open through setup. Keep your `.env` and [translate the old Brew flags](#profiles) before running bootstrap.
+
+**On either Mac**, sign in to the Mac App Store, close Sublime Text and review these personal defaults. For a minimal setup, skip the profile file. For extras, create `.miserc.local.toml` in the checkout with one line such as `env = ["base", "work"]`.
+
+```sh
+brew install mise
 mise trust
+mise bootstrap
 ```
 
-### 3. Choose profiles and Git identities
-
-For a minimal Mac, skip the profile file. Otherwise create `.miserc.local.toml` beside `mise.toml` with one `env` line. For example, use `env = ["base", "home"]` for a personal Mac or `env = ["base", "work"]` for a work Mac. Add `"desktop"` or `"firewall"` to the list if desired. See [Profiles](#profiles) for the full list.
-
-To configure Git, run the following once and supply the personal, public and work identities and their repository roots.
-
-```sh
-mise run git:init
-```
-
-This creates a private `.env`. Leave it absent to skip Git setup. The [Git configuration](conf/git/.gitconfig.global) uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Provision the matching SSH key separately before using those features.
-
-## Preview, apply and verify
-
-Both installation paths finish here. Run the commands from the dotfiles checkout. Close Sublime Text and sign in to the Mac App Store for the apps in the [Brewfiles](brew).
-
-Even without optional profiles, bootstrap installs the [minimal packages](brew/minimal.brewfile), Oh My Zsh, fonts, Package Control and [development tools](conf/mise/tools.toml). It configures Bash, Zsh, SSH, Starship, iTerm2 and Sublime Text. If `.env` exists, it also configures Git.
-
-```sh
-mise dot status
-mise bootstrap --dry-run
-if [ -f .env ]; then mise run git preview; fi
-```
-
-The dry run lists planned changes and skips hooks and tasks, so Git has its own preview. Review existing links and files, especially SSH, shell startup files and Sublime settings. Mise can repoint symlinks. `--skip-dirty` only skips managed repositories with local edits, such as Oh My Zsh.
-
-When the plan looks right, apply it.
-
-```sh
-mise bootstrap --skip-dirty
-```
-
-**If regular files block new links**, review `mise dot status`. To replace **all conflicting regular files for the selected links**, run `mise run dotfiles:adopt` and retry `mise bootstrap --skip-dirty`. Adoption makes a hidden, timestamped backup beside each original and skips directories and symlinks. See [file backups](#dotfiles-and-development-tools) and [Git backups](#git-identities).
-
-Verify the selected configuration. Check the output for missing files or settings that still differ.
-
-```sh
-mise dot status --missing
-mise bootstrap macos defaults status --missing
-if [ -f .env ]; then mise run git status; fi
-```
-
-If you selected `firewall`, also run `mise bootstrap firewall status`. Open a new Bash or Zsh session to load the new shell configuration.
-
-Optional finishing steps include `mise run hostname` to rename the Mac and `mise run sublime:license` to save a Monokai Pro license. The license task keeps an existing license.
+Bootstrap installs the selected software, links dotfiles, installs Oh My Zsh, fonts and Package Control, and configures iTerm2 and Sublime Text. It uses existing Git identities or offers to set them up. Keep the checkout in place and **open a new terminal** to load the `swup` alias.
 
 ## Everyday use
 
-**Upgrade installed software** from any directory in Bash or Zsh.
-
 ```sh
-swup --dry-run
 swup
 ```
 
-The [update task](mise.toml) runs `brew upgrade --formula` and `mise upgrade --global`. It covers installed formulae outside the Brewfiles and respects configured tool versions. Updates skip bootstrap, project tools and cleanup. Use the apps' own updaters or the Mac App Store for GUI apps. Run `brew upgrade --cask` separately for eligible casks.
+Use `swup --dry-run` to preview. From Bash or Zsh, `swup` installs missing software from your selected [Brewfiles](brew), upgrades all installed Homebrew formulae and installs and upgrades mise tools within their configured versions. This includes formulae installed outside the Brewfiles. Existing GUI apps and App Store apps keep their own update workflows.
 
-**Pick up repository changes** from the dotfiles checkout.
-
-```sh
-git pull --ff-only
-mise bootstrap --dry-run
-mise bootstrap --skip-dirty
-```
-
-Linked files reflect the pull immediately. Bootstrap installs new packages and tools, deploys new links and copies, and reapplies selected settings. To change profiles, edit `.miserc.local.toml` and repeat the two bootstrap commands.
+`swup` uses the dotfiles checkout's profiles even inside another project. It skips Git configuration, dotfile deployment, app preferences, macOS settings and the firewall. After pulling dotfile changes or changing profiles, rerun `mise bootstrap` from the checkout to apply the full configuration.
 
 ## Profiles
 
-The packages step always runs the [minimal Brewfile](brew/minimal.brewfile) first. Add any combination of profiles for one invocation, for example `mise -E base,work,desktop bootstrap --skip-dirty`. Use the same `-E` selection for previews, status and adoption.
+The [minimal Brewfile](brew/minimal.brewfile) and [shared tools](conf/mise/tools.toml) always apply. Combine any of these profiles in the Git-ignored `.miserc.local.toml` beside `mise.toml`. The old `BREW_*` flags in `.env` and the `.first_run` marker are unused.
 
-| Profile | Adds |
-| --- | --- |
-| [base](brew/base.brewfile) | Extra command-line tools and desktop apps |
-| [home](brew/home.brewfile) | Home applications |
-| [work](brew/work.brewfile) | Work software, [work tool versions](conf/mise/tools.work.toml) and [shell and SSH links](mise.work.toml) |
-| [desktop](mise.desktop.toml) | Personal Dock, Finder and scrolling preferences |
-| [firewall](mise.firewall.toml) | Enable the macOS application firewall for the whole Mac |
+| Profile | Replaces | Adds |
+| --- | --- | --- |
+| [base](brew/base.brewfile) | `BREW_BASE=true` | Extra command-line tools and desktop apps |
+| [home](brew/home.brewfile) | `BREW_HOME=true` | Home applications |
+| [work](mise.work.toml) | `BREW_WORK=true` | [Work software](brew/work.brewfile), [tools](conf/mise/tools.work.toml), shell helpers and SSH settings |
+| [desktop](mise.desktop.toml) | | Dock, Finder, scrolling and sidebar preferences |
+| [firewall](mise.firewall.toml) | | Enable the macOS application firewall with administrator privileges |
 
-To keep a selection for this checkout, put one `env` line in the Git-ignored `.miserc.local.toml`. This example enables all five profiles.
+For example, a personal Mac with the extra utilities and desktop preferences can use
 
 ```toml
-env = ["base", "home", "work", "desktop", "firewall"]
+env = ["base", "home", "desktop"]
 ```
 
-### Removing the work profile
+For one invocation, use `mise -E base,work bootstrap`. This overrides the saved selection for that run. Use the same selection for previews and adoption.
 
-Remove `work` from the selection and run `mise run work:remove`. This unlinks only work files still pointing at this checkout. It leaves other links, personal files, Git identities and installed software alone. Omitting a profile alone leaves deployed links in place.
+Removing a profile leaves installed software, linked files and applied settings in place. To retire work settings, remove `work` from the selection, run `mise run work:remove` and open a new terminal. This removes only the work links pointing to this checkout. Personal files and Git identities stay in place.
 
-### macOS preferences and firewall
+## Setup reference
 
-Standard bootstrap points iTerm2 at [conf/iterm](conf/iterm). The `desktop` and `firewall` profiles are independent. Each can run on its own or as part of a full bootstrap. Removing a profile from the selection leaves previously applied settings in place.
+### Previews and conflicts
 
-The `desktop` profile puts the Dock on the left, hides recent apps, disables natural scrolling and uses small sidebar icons. Finder opens at home, searches the current folder, shows the path bar and keeps folders first. The profile also controls desktop drive icons, recent tags and `.DS_Store` files on network and USB volumes.
+`mise bootstrap --dry-run` previews setup without running hooks or tasks. The preview shows the Brew commands. Use `mise run git preview` to check Git destinations when `.env` exists.
 
-```sh
-mise -E desktop bootstrap macos defaults status
-mise -E desktop bootstrap macos defaults apply --dry-run
-mise -E desktop bootstrap macos defaults apply
-```
-
-Mise leaves pinned apps, icon sizes and layout, menu bar sound, login behavior, Trash warnings and Touch ID for sudo alone. It leaves Finder and the Dock running. Some changes appear after the next login.
-
-The `firewall` profile only enables the application firewall. Applying a change requires administrator privileges. Existing app rules stay in place.
-
-```sh
-mise -E firewall bootstrap firewall status
-mise -E firewall bootstrap firewall apply --dry-run
-mise -E firewall bootstrap firewall apply
-```
-
-### Shell settings
-
-Bash and Zsh load [common.sh](conf/shell/common.sh) once at startup for Homebrew, paths, mise and `swup`. Interactive shells activate mise and initialize [Starship](conf/starship/starship.toml). Non-interactive login shells use mise shims.
-
-Starship reads `KUBECONFIG` or `~/.kube/config` directly. It shows the active context and any explicit namespace. The prompt highlights `prod` in the context or user name. A cluster name alone won't trigger the warning. Run `starship module kubernetes` to preview it.
-
-The work profile links `~/.config/dotfiles/work.sh` to [work.sh](conf/shell/work.sh) for development paths, AWS and OrbStack. Zsh also loads Google Cloud, libpq, the kubectl plugin and [work helpers](conf/zsh/work) for AWS, Terraform and Kubernetes. The installed link controls these settings, so changing projects or setting `MISE_ENV` does not switch them. Open a new terminal after switching profiles.
-
-For personal overrides, login shells read `~/.bash_profile.local` or `~/.zprofile.local` after the shared settings. Interactive shells read `~/.bashrc.local` or `~/.zshrc.local` last. Mise leaves all four files alone.
-
-If a shell was opened before migration finished and can't find `common.sh`, run the matching command from the checkout to repair the shell links, then open a new terminal.
-
-```sh
-# Shared settings only
-mise dot apply "$HOME/.config/dotfiles/common.sh"
-
-# Work Mac
-mise -E work dot apply "$HOME/.config/dotfiles/common.sh" "$HOME/.config/dotfiles/work.sh"
-```
-
-## Run individual steps
-
-| Command | Effect |
-| --- | --- |
-| `mise bootstrap --only packages` | Run the selected Brewfiles with `brew bundle install --no-upgrade` |
-| `mise bootstrap repos apply --skip-dirty` | Clone Oh My Zsh into `~/.oh-my-zsh` if missing and skip local edits |
-| `mise dot status` | Inspect links and copies |
-| `mise dot apply --dry-run` | Preview file deployment |
-| `mise dot apply` | Deploy links, fonts and Sublime Text settings |
-| `mise bootstrap macos defaults apply` | Apply iTerm2 preferences and any selected [desktop settings](#macos-preferences-and-firewall) |
-| `mise install` | Install tools from the active manifests |
-| `mise run sublime:package-control` | Install Package Control if missing |
-| `mise run git` | Apply the three Git configurations |
-| `mise tasks` | List the available tasks |
-
-Use `mise bootstrap` for the whole sequence. `mise run bootstrap` runs just its final task.
-
-### Dotfiles and development tools
-
-[Mise](mise.toml) links Bash, Zsh, SSH, Starship and the [shared tool manifest](conf/mise/tools.toml). Editing a linked file edits its source. Tool links go into mise's global `conf.d` directory, respecting `MISE_CONFIG_DIR` and `XDG_CONFIG_HOME`. Keep machine-specific settings in `~/.config/mise/config.toml`. Entries there can override the linked defaults. Check `mise config ls` outside the checkout to see which manifests apply.
-
-Mise copies the [Monaco Nerd Fonts](fonts) and [Sublime Text settings](conf/sublime) as regular files. Close Sublime before applying settings. To keep local edits across setups, update the corresponding sources here. A [pre-deployment hook](conf/mise/backup.sh) backs up differing regular files next to the originals under hidden, timestamped names. It checks all active links and copies from this checkout, even for a targeted apply. Mise can repoint existing symlinks.
-
-Homebrew provides a machine-wide `python3`. Setup leaves Apple's Python alone and skips Python development tools and virtual environments. Configure [Python with mise](https://mise.jdx.dev/lang/python.html) in projects that need it.
+- **Conflicting files** — Inspect `mise dot status` before replacing anything. Mise can repoint symlinks. If regular files block links, `mise run dotfiles:adopt` backs up and replaces **all conflicting regular files for the selected links**. It skips directories and symlinks. Retry `mise bootstrap` afterward.
+- **Local edits to Oh My Zsh** — Use `mise bootstrap --skip-dirty` to skip repositories with local changes. This flag only applies to managed repositories.
+- **Backups** — The [backup hook](conf/mise/backup.sh) saves differing regular files beside the originals under hidden, timestamped names. It checks all selected links and copies, even for a targeted apply. Git has separate backups.
+- **Old shell links** — Inspect the four `.local` files listed [below](#shell-settings) with `readlink`. Remove only dangling links to retired `.work` files in this checkout. If a new terminal can't find `common.sh`, finish bootstrap in the original terminal.
 
 ### Git identities
 
-`mise run git:init` prompts for names, email addresses and repository directories. It creates a private, Git-ignored `.env` and leaves existing files alone. To change values later, edit `.env` using [.env.example](.env.example) as a reference.
+When `.env` is absent, interactive bootstrap offers to save your personal, public and work identities in that private, Git-ignored file. Press Return to skip. Unattended runs skip Git when `.env` is absent. To edit the values, see [.env.example](.env.example).
 
-The personal identity is the global default. Public and work repositories use conditional includes from their own roots, independently of software profiles. Use absolute or `~/` paths. The [Git task](conf/git/deploy.sh) resolves symlinks before rendering [the templates](mise.git.toml) so the same identity applies through a mounted volume and its symlink.
+The personal identity is the default. Public and work identities follow their repository roots independently of software profiles. Use three distinct absolute or `~/` paths. The [Git task](conf/git/deploy.sh) resolves symlinks, renders [three files](mise.git.toml) and backs up changed originals under `${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. To keep custom settings, edit [the templates](conf/git).
 
-```sh
-mise run git preview
-mise run git
-mise run git status
-```
+Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Provision the matching SSH key separately.
 
-The task replaces whole files and backs up changed originals in a timestamped folder under `${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/`. Edit [conf/git](conf/git) to keep custom settings. Regular `mise dot apply` leaves Git alone.
+### Shell settings
+
+Bash and Zsh load [common.sh](conf/shell/common.sh) for Homebrew, paths, mise and `swup`. Interactive shells initialize [Starship](conf/starship/starship.toml). Non-interactive login shells use mise shims.
+
+- Login shells read `~/.bash_profile.local` or `~/.zprofile.local` after the shared settings.
+- Interactive shells read `~/.bashrc.local` or `~/.zshrc.local` last. All four files are yours to edit.
+- The installed [work link](conf/shell/work.sh) enables development paths, AWS and OrbStack. Work Zsh also loads Google Cloud, libpq, kubectl and [cloud helpers](conf/zsh/work).
+- Starship reads `KUBECONFIG` or `~/.kube/config` directly. It highlights production contexts based on the context or user name. A cluster name alone won't trigger the warning.
+
+### Files and tools
+
+[Mise](mise.toml) links shell, SSH and Starship configs into this checkout. Editing a linked file edits its source. [Fonts](fonts) and [Sublime Text settings](conf/sublime) are copied. To keep changes across setups, edit their sources here.
+
+Tool manifests link into mise's global `conf.d` directory. Check `mise config ls` outside the checkout for machine-specific overrides in `~/.config/mise/config.toml`. Homebrew supplies `python3`. Configure [Python tooling](https://mise.jdx.dev/lang/python.html) in projects that need it. Existing Python tools and virtual environments stay in place.
+
+### Individual commands
+
+Run these from the checkout. `mise bootstrap` runs the full setup. `mise run bootstrap` runs only the final task and its dependencies.
+
+| Command | Effect |
+| --- | --- |
+| `mise tasks` | List tasks |
+| `mise bootstrap --only packages` | Install missing software from the selected Brewfiles |
+| `mise install` | Install tools from active mise manifests |
+| `mise dot status --missing` | Check managed links and copies |
+| `mise dot apply` | Deploy links, fonts and Sublime Text settings |
+| `mise run git` | Reapply Git identities from `.env` |
+| `mise run git status` | Verify all three Git configurations |
+| `mise run hostname` | Rename the Mac |
+| `mise run sublime:license` | Save a Monokai Pro license if missing |
+| `mise -E desktop bootstrap macos defaults status` | Check iTerm2 and desktop preferences |
+| `mise -E firewall bootstrap firewall status` | Check the firewall |
+
+For either macOS check, replace `status` with `apply --dry-run` to preview or `apply` to make the change. Some desktop changes appear after the next login.
 
 ## Tests
 
-Run `/bin/bash tests/tooling.sh` with mise, Starship and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks shell startup, renders the prompt with sample Kubernetes contexts and verifies the desktop and firewall profiles using read-only checks. Test commands stand in for network downloads, Homebrew, upgrades and privileged hostname changes.
+Run `/bin/bash tests/tooling.sh` on macOS with mise, Starship and jq 1.7 or newer. The tests use temporary homes, local repositories, a local tool plugin and a stand-in for Homebrew. They only read or preview macOS and firewall settings.

@@ -9,7 +9,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 repo="$tmp/dotfiles test"
-mkdir -p "$repo" "$tmp/bin" "$tmp/home/.config/mise" "$tmp/stubs"
+mkdir -p "$repo" "$tmp/bin" "$tmp/home/.config/mise"
 cp -R brew conf fonts mise*.toml mise-tasks "$repo/"
 ln -s "$mise_bin" "$tmp/bin/mise"
 ln -s "$jq_bin" "$tmp/bin/jq"
@@ -77,9 +77,7 @@ function check_shells() {
               [[ "$plugins_seen" == "docker git" ]]
             fi
           fi
-          swup --dry-run
-          swup
-          if swup --dry-run extra 2>/dev/null; then exit 1; fi
+          alias swup | grep -q "mise bootstrap"
         '
       [[ "$(grep -c '^mise activate ' log)" == 1 ]]
       if [[ "$mode" == login ]]; then
@@ -89,10 +87,6 @@ function check_shells() {
         grep -Fxq "mise activate $shell" log
         grep -Fxq "starship init $shell" log
       fi
-      diff -u - <(grep '^mise -C ' log) <<EOF
-mise -C $repo run --dry-run update
-mise -C $repo run update
-EOF
     done
   done
 }
@@ -103,7 +97,6 @@ if [ "${0##*/}" = sudo ] && [ "$1" != scutil ]; then exit 1; fi
 echo "${0##*/} $*" >> "$HOME/log"
 SH
 ln -s brew "$tmp/bin/sudo"
-ln -s "$tmp/bin/brew" "$tmp/stubs/mise"
 cat > "$tmp/bin/curl" <<'SH'
 #!/bin/sh
 set -eu
@@ -229,8 +222,65 @@ project_mise dot status --missing >/dev/null
 echo "plugins_seen=\"\${plugins[*]}\"" > .oh-my-zsh/oh-my-zsh.sh
 project_mise bootstrap --only repos,dotfiles,tools,task --skip-dirty --yes </dev/null
 check_shells work
+[[ ! -e "$repo/.env" ]]
 [[ "$(grep -c download downloads)" == 2 ]]
 [[ "$(find "$settings" Library/Fonts -name '.*.[0-9]*' | wc -l)" -eq 1 ]]
+
+# Simulate a new release and a missing pinned tool with a local asdf plugin.
+mkdir -p "$tmp/plugin/bin"
+printf '%s\n' '#!/bin/sh' 'echo "1.0.0 2.0.0"' > "$tmp/plugin/bin/list-all"
+cat > "$tmp/plugin/bin/install" <<'SH'
+#!/bin/sh
+mkdir -p "$ASDF_INSTALL_PATH/bin"
+SH
+chmod +x "$tmp/plugin/bin/"*
+project_mise plugins link demo "$tmp/plugin"
+project_mise plugins link pinned "$tmp/plugin"
+installs="$HOME/.local/share/mise/installs"
+mkdir -p "$installs/demo/1.0.0/bin"
+printf '[tools]\ndemo = "latest"\n' > "$repo/conf/mise/tools.toml"
+printf '[tools]\npinned = "1.0.0"\n' > "$repo/conf/mise/tools.work.toml"
+
+# Start in another project with a different profile. Use real mise for the alias.
+mkdir project
+echo 'env = ["home"]' > project/.miserc.local.toml
+printf '[bootstrap.hooks]\npre-packages = "exit 42"\n' > project/mise.toml
+echo 'env = ["base", "work"]' > "$repo/.miserc.local.toml"
+echo 'personal edit' > "$settings/Preferences.sublime-settings"
+for shell in bash zsh; do
+  echo "Testing swup in $shell"
+  env -i HOME="$HOME" HOMEBREW_PREFIX="$tmp/shell" PATH="$tmp/shell/bin:$PATH" \
+    TEST_PATH="$PATH" MISE_ENV=home GIT_ALLOW_PROTOCOL=file MISE_USE_VERSIONS_HOST=0 \
+    MISE_USE_VERSIONS_HOST_TRACK=0 MISE_MINIMUM_RELEASE_AGE=0 "/bin/$shell" -s <<'SH'
+set -e
+if [ -n "${BASH_VERSION:-}" ]; then
+  shopt -s expand_aliases
+  source ~/.bash_profile
+else
+  source ~/.zprofile
+fi
+export PATH="$TEST_PATH"
+cd "$HOME/project"
+: > "$HOME/log"
+before=$(find "$HOME/.local/share/mise/installs" -type d | sort)
+swup --dry-run > "$HOME/preview.log" 2>&1
+[[ ! -s "$HOME/log" ]]
+[[ "$(find "$HOME/.local/share/mise/installs" -type d | sort)" == "$before" ]]
+grep -q 'bootstrap: upgrading tools' "$HOME/preview.log"
+if grep -Eq 'bootstrap: (dotfiles|system defaults|firewall|repos|running)' "$HOME/preview.log"; then exit 1; fi
+swup
+[[ "$PWD" == "$HOME/project" && "$MISE_ENV" == home ]]
+SH
+  diff -u - log <<EOF
+brew bundle install --no-upgrade --file $repo/brew/minimal.brewfile
+brew bundle install --no-upgrade --file $repo/brew/base.brewfile
+brew bundle install --no-upgrade --file $repo/brew/work.brewfile
+brew upgrade --formula
+EOF
+  [[ "$(cat "$settings/Preferences.sublime-settings")" == "personal edit" ]]
+  [[ -d "$installs/demo/2.0.0/bin" && -d "$installs/pinned/1.0.0/bin" && ! -d "$installs/pinned/2.0.0" ]]
+done
+cp "$repo/conf/sublime/Preferences.sublime-settings" "$settings/"
 
 # Optional, interactive actions are separate from bootstrap.
 printf 'test@example.org\ntest-key\n' | project_mise run sublime:license
@@ -302,13 +352,6 @@ fi
 [[ "$(cat .config/starship.toml)" == 'personal prompt' ]]
 mv "$repo/conf/starship/missing" "$repo/conf/starship/starship.toml"
 
-mkdir "$tmp/runner"
-env -i HOME="$tmp/runner" PATH="$tmp/stubs:$PATH" MISE_OFFLINE=1 "$mise_bin" -C "$repo" run update
-diff -u - "$tmp/runner/log" <<EOF
-brew upgrade --formula
-mise upgrade --global
-EOF
-
 # Check both standalone Git setup and bootstrap with a configured .env.
 mkdir "$tmp/git home" "$tmp/volume"
 export HOME="$tmp/git home"
@@ -321,20 +364,27 @@ if project_mise run git > "$tmp/missing.log" 2>&1; then
   exit 1
 fi
 [[ "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
-project_mise run git:init <<'EOF'
-Personal Example
-personal@example.org
-
-Public Example
-public@example.org
-~/git/public repos
-Work Example
-work@example.org
-~/git/work
-EOF
-project_mise run git:init </dev/null
-project_mise run git preview
+project_mise bootstrap --only task --yes </dev/null
+[[ ! -e .env ]]
 [[ ! -d "$HOME/git/personal" && "$(cat "$HOME/.gitconfig")" == '[alias]' ]]
+# Drive the same first-run prompt a new Mac sees in an interactive terminal.
+env -i HOME="$HOME" PATH="$PATH" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file /usr/bin/expect <<'EOF'
+set timeout 10
+spawn mise bootstrap --only task --yes
+expect {
+  "Configure Git identities now?" {send "y\r"}
+  timeout {exit 1}
+  eof {exit 1}
+}
+expect "Personal name"
+send "Personal Example\rpersonal@example.org\r\r"
+send "Public Example\rpublic@example.org\r~/git/public repos\r"
+send "Work Example\rwork@example.org\r~/git/work\r"
+expect eof
+exit [lindex [wait] 3]
+EOF
+[[ -s .env ]]
+project_mise run git preview
 project_mise run git
 project_mise run git status >/dev/null
 [[ -d "$HOME/git/personal" && ! -e "$HOME/.zshrc" ]]
@@ -352,6 +402,9 @@ for root in personal 'public repos' work; do
   [[ "$(git -C "$HOME/git/$root/nested/project" config user.email)" == "${root%% *}@example.org" ]]
 done
 [[ "$(git -C "$project" config user.name)" == 'Work Example' ]]
+echo 'BREW_WORK=true' >> .env
+cp .env "$tmp/legacy.env"
 project_mise -E work bootstrap --only task --yes
+cmp .env "$tmp/legacy.env"
 project_mise run git status >/dev/null
 [[ "$(find "$HOME/.local/state/dotfiles" -name 'git-*' | wc -l)" -eq 1 ]]
