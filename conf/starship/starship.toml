@@ -1,23 +1,12 @@
+# Each optional group draws its separator against the last visible background.
 format = """
-[](fg:base-bg)\
-$os\
-$shell\
-$username\
-$sudo\
-[](bg:dir-bg fg:base-bg)\
-$directory\
-[](bg:git-bg fg:dir-bg)\
-$git_branch\
-$git_status\
-[](bg:aws-bg fg:git-bg)\
-$aws\
-[](bg:k8s-bg fg:aws-bg)\
-${custom.kubernetes}\
-$terraform\
-$python\
-[](fg:k8s-bg)
-$status\
-$character
+[](fg:base-bg)$shell$username$sudo\
+[](fg:prev_bg bg:dir-bg)$directory\
+([](fg:prev_bg bg:git-bg)$git_branch$git_status)\
+([](fg:prev_bg bg:aws-bg)$aws)\
+([](fg:prev_bg bg:tools-bg)$kubernetes$terraform$python)\
+[](fg:prev_bg)
+$status$character
 """
 
 palette = 'blues'
@@ -30,13 +19,7 @@ base-bg = '#2f2f42'
 dir-bg = '#12293f'
 git-bg = '#273654'
 aws-bg = '#33465c'
-k8s-bg = '#4f637d'
-
-
-### Line 1 configs
-
-[os]
-disabled = true
+tools-bg = '#4f637d'
 
 [shell]
 disabled = false
@@ -60,7 +43,7 @@ style = 'bg:base-bg fg:warn'
 symbol = '! '
 
 [directory]
-format = "[   $path ]($style)"
+format = '[   $path ]($style)'
 style = 'bg:dir-bg fg:base-fg'
 truncation_length = 3
 truncation_symbol = '…/'
@@ -69,38 +52,40 @@ truncate_to_repo = false
 [git_branch]
 format = '[ $symbol $branch ]($style)'
 style = 'bg:git-bg fg:base-fg'
-symbol = '[](bg:git-bg fg:base-fg)'
+symbol = ''
 
 [git_status]
-format = '[$ahead_behind $stashed$staged$modified$renamed$deleted$untracked$conflicted$typechanged]($style)'
-style = 'bg:git-bg fg:base-fg'
-# $ahead_behind status
-up_to_date = '[•](bg:git-bg fg:base-fg)'
-ahead = '[󰶼](bg:git-bg fg:warn)'
-behind = '[󰶹](bg:git-bg fg:warn)'
-diverged = '[✘](bg:git-bg fg:warn)'
-# other status
-stashed = '[*$count ](bg:git-bg fg:base-fg)'
-staged = '[s$count ](bg:git-bg fg:base-fg)'
-modified = '[m$count ](bg:git-bg fg:warn)'
-renamed = '[r$count ](bg:git-bg fg:warn)'
-deleted = '[d$count ](bg:git-bg fg:warn)'
-untracked = '[u$count ](bg:git-bg fg:warn)'
-conflicted = '[=$count ](bg:git-bg fg:warn)'
-typechanged = '[t$count ](bg:git-bg fg:warn)'
+format = """
+[$ahead_behind]($style)\
+[$stashed$staged](bg:git-bg fg:base-fg)\
+[$modified$renamed$deleted$untracked$conflicted$typechanged]($style)"""
+style = 'bg:git-bg fg:warn'
+up_to_date = '[• ](bg:git-bg fg:base-fg)'
+ahead = '󰶼 '
+behind = '󰶹 '
+diverged = '✘ '
+stashed = '*$count '
+staged = 's$count '
+modified = 'm$count '
+renamed = 'r$count '
+deleted = 'd$count '
+untracked = 'u$count '
+conflicted = '=$count '
+typechanged = 't$count '
 
 [aws]
 format = '[$symbol($profile)(/$region) ]($style)([$duration ](bg:aws-bg fg:dim-fg))'
 style = 'bg:aws-bg fg:base-fg'
-symbol = '[   ](bg:aws-bg fg:base-fg)'
+symbol = '   '
 expiration_symbol = 'creds expired'
-force_display = false
+
 [aws.profile_aliases]
 fusionauth-dev = 'dev'
 fusionauth-dev-admin = 'dev-admin'
 fusionauth-prod = 'prod'
 fusionauth-prod-admin = 'prod-admin'
 fusionauth-svc-admin = 'svc-admin'
+
 [aws.region_aliases]
 af-south-1 = 'afs1'
 ap-northeast-2 = 'apn2'
@@ -117,26 +102,30 @@ us-east-2 = 'use2'
 us-west-2 = 'usw2'
 
 [kubernetes]
-disabled = true
-
-[custom.kubernetes]
-when = 'test -r "${KUBECONFIG:-$HOME/.kube/config}"'
-command = 'bash /Volumes/git/personal/dotfiles/conf/starship/kubeconfig-parse.sh'
-format = '$output'
-shell = ['bash']
-unsafe_no_escape = true
+disabled = false
+format = '[$symbol$context(:$namespace) ]($style)'
+style = 'bg:tools-bg fg:base-fg'
+symbol = ' ⎈ '
+# First match wins. Shorten fusionauth-prod-us-west-2 to fa-prod-usw2.
+# Match "prod" in any ASCII case before applying non-production aliases.
+contexts = [
+  { context_pattern = 'fusionauth-prod-([a-z]{2})-([a-z])[a-z]+-(\d+)', context_alias = 'fa-prod-$1$2$3', style = 'bg:tools-bg fg:warn' },
+  { context_pattern = 'cleanspeak-prod-([a-z]{2})-([a-z])[a-z]+-(\d+)', context_alias = 'cs-prod-$1$2$3', style = 'bg:tools-bg fg:warn' },
+  { context_pattern = '.*(?i-u:prod).*', style = 'bg:tools-bg fg:warn' },
+  { context_pattern = '.*', user_pattern = '.*(?i-u:prod).*', style = 'bg:tools-bg fg:warn' },
+  { context_pattern = 'fusionauth-([a-z]+)-([a-z]{2})-([a-z])[a-z]+-(\d+)', context_alias = 'fa-$1-$2$3$4' },
+  { context_pattern = 'cleanspeak-([a-z]+)-([a-z]{2})-([a-z])[a-z]+-(\d+)', context_alias = 'cs-$1-$2$3$4' },
+]
 
 [terraform]
 format = '[$symbol$workspace ]($style)'
-style = 'bg:k8s-bg fg:base-fg'
+style = 'bg:tools-bg fg:base-fg'
 symbol = ' 󱁢 '
 
 [python]
 format = '[ ${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
-style = 'bg:k8s-bg fg:base-fg'
+style = 'bg:tools-bg fg:base-fg'
 symbol = ' '
-
-### Line 2 configs
 
 [status]
 disabled = false

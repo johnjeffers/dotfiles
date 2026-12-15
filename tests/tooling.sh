@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mise_bin=$(type -P mise)
 jq_bin=$(type -P jq)
+starship_bin=$(type -P starship)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
@@ -242,6 +243,32 @@ project_mise run work:remove
 [[ "$(cat .config/mise/config.toml)" == '[settings]' ]]
 project_mise dot status --missing >/dev/null
 check_shells shared
+
+# Render the deployed prompt with no external commands or real cloud settings.
+echo "Testing Starship"
+mkdir "$tmp/empty" .kube
+function render_prompt() {
+  env -i HOME="$HOME" PATH="$tmp/empty" "$@" "$starship_bin" prompt
+}
+prompt=$(render_prompt STARSHIP_SHELL=bash)
+[[ "$prompt" == *"bash "* && "$prompt" != *"⎈"* ]]
+[[ $(grep -o '' <<< "$prompt" | wc -l) -eq 2 ]] # Directory and closing cap only.
+cat > .kube/config <<'EOF'
+current-context: fusionauth-prod-us-west-2
+contexts:
+- name: fusionauth-prod-us-west-2
+  context: {cluster: live, user: admin, namespace: api}
+- name: cleanspeak-dev-eu-west-1
+  context: {cluster: dev, user: developer}
+EOF
+prompt=$(render_prompt)
+[[ "$prompt" == *"38;5;214m ⎈ fa-prod-usw2:api "* ]]
+sed '1s/fusionauth-prod-us-west-2/cleanspeak-dev-eu-west-1/' .kube/config > "$tmp/dev config"
+prompt=$(render_prompt STARSHIP_SHELL=zsh KUBECONFIG="$tmp/dev config:$HOME/.kube/config")
+[[ "$prompt" == *"⎈ cs-dev-euw1 "* && "$prompt" != *"fa-prod"* ]]
+sed 's/fusionauth-prod-us-west-2/alias/g; s/user: admin/user: PROD-admin/' .kube/config > "$tmp/alias"
+prompt=$(render_prompt KUBECONFIG="$tmp/alias")
+[[ "$prompt" == *"38;5;214m ⎈ alias:api "* ]]
 
 MISE_CONFIG_DIR="$HOME/custom config" project_mise dot apply --yes "$HOME/custom config/conf.d/10-dotfiles.toml"
 [[ "$(readlink 'custom config/conf.d/10-dotfiles.toml')" == "$repo/conf/mise/tools.toml" ]]

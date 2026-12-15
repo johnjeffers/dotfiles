@@ -48,7 +48,9 @@ When migrating, translate the old `BREW_BASE`, `BREW_HOME` and `BREW_WORK` flags
 
 ### Shell settings
 
-Bash and Zsh load [common.sh](conf/shell/common.sh) once at startup for Homebrew, paths, mise and `swup`. Interactive shells activate mise and initialize Starship. Non-interactive login shells use mise shims.
+Bash and Zsh load [common.sh](conf/shell/common.sh) once at startup for Homebrew, paths, mise and `swup`. Interactive shells activate mise and initialize [Starship](conf/starship/starship.toml). Non-interactive login shells use mise shims.
+
+Starship reads `KUBECONFIG` or `~/.kube/config` directly. It shows the active context and any explicit namespace. The prompt highlights `prod` in the context or user name. A cluster name alone won't trigger the warning. Run `starship module kubernetes` to preview it.
 
 The work profile links `~/.config/dotfiles/work.sh` to [work.sh](conf/shell/work.sh) for development paths, AWS and OrbStack. Zsh also loads Google Cloud, libpq, the kubectl plugin and [work helpers](conf/zsh/work) for AWS, Terraform and Kubernetes. The installed link controls these settings, so changing projects or setting `MISE_ENV` does not switch them. Open a new terminal after switching profiles.
 
@@ -118,4 +120,4 @@ The [update task](mise.toml) runs `brew upgrade --formula` and `mise upgrade --g
 
 ## Tests
 
-Run `/bin/bash tests/tooling.sh` with mise and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks Bash and Zsh startup with and without the work profile, previews macOS preferences and replaces network downloads, Homebrew, upgrades and privileged hostname changes with test commands.
+Run `/bin/bash tests/tooling.sh` with mise, Starship and jq 1.7 or newer on macOS. The suite uses temporary homes and a local Git repository. It checks Bash and Zsh startup with and without the work profile, renders the prompt with sample Kubernetes contexts, previews macOS preferences and replaces network downloads, Homebrew, upgrades and privileged hostname changes with test commands.
