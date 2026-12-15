@@ -1,0 +1,13 @@
+[dotfiles]
+"~/.bash_profile.local" = { source = "conf/bash/.bash_profile.work", mode = "symlink" }
+"~/.bashrc.local" = { source = "conf/bash/.bashrc.work", mode = "symlink" }
+"~/.zprofile.local" = { source = "conf/zsh/.zprofile.work", mode = "symlink" }
+"~/.zshrc.local" = { source = "conf/zsh/.zshrc.work", mode = "symlink" }
+"~/.ssh/config.local" = { source = "conf/ssh/config.work", mode = "symlink" }
+
+[dotfiles.work-tools]
+source = "conf/mise/tools.work.toml"
+mode = "symlink"
+variants = [
+  { default = true, target = "{{ mise_config_dir }}/conf.d/20-dotfiles-work.toml" },
+]

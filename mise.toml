@@ -1,6 +1,19 @@
+[dotfiles]
+"~/.bash_profile" = { source = "conf/bash/.bash_profile", mode = "symlink" }
+"~/.bashrc" = { source = "conf/bash/.bashrc", mode = "symlink" }
+"~/.zprofile" = { source = "conf/zsh/.zprofile", mode = "symlink" }
+"~/.zshrc" = { source = "conf/zsh/.zshrc", mode = "symlink" }
+"~/.ssh/config" = { source = "conf/ssh/config", mode = "symlink" }
+"~/.config/starship.toml" = { source = "conf/starship/starship.toml", mode = "symlink" }
+
+# Follow MISE_CONFIG_DIR and XDG_CONFIG_HOME without owning config.toml.
+[dotfiles.shared-tools]
+source = "conf/mise/tools.toml"
+mode = "symlink"
+variants = [
+  { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
+]
+
 [tasks.update]
 description = "Upgrade Homebrew formulae and global mise tools"
-run = [
-  "brew upgrade --formula",
-  "mise upgrade --global",
-]
+run = ["brew upgrade --formula", "mise upgrade --global"]

@@ -19,7 +19,7 @@ Stuff to make it more convenient to configure and update my computers.
 
 ## How it Works
 
-Setup installs missing software with Homebrew and mise, then links configuration files from this checkout. Keep the checkout in place. Run `swup` separately for [software updates](#software-updates).
+Setup installs missing software with Homebrew and mise. Mise links configuration files from this checkout, so keep the checkout in place. Run `swup` separately for [software updates](#software-updates).
 
 ### Git Configuration
 
@@ -42,17 +42,21 @@ The actual directory locations can be overridden, and the script will prompt you
 
 ### Dotfile Symlinks
 
-The script will create symlinks to dotfiles that configure various programs. Currently, this includes:
+[mise.toml](mise.toml) declares the shared Bash, Zsh, SSH, Starship and mise tool links. [mise.work.toml](mise.work.toml) adds the shell and SSH `.local` files and the work tool list. Editing a linked file edits its source in this checkout.
 
-* `~/.config/starship.toml`
-* `~/.config/mise/conf.d/10-dotfiles.toml`
-* `~/.config/mise/conf.d/20-dotfiles-work.toml` on work machines
-* `~/.bashrc`
-* `~/.bash_profile`
-* `~/.zprofile`
-* `~/.zshrc`
+Use the existing setup modules for first-time installation and profile changes. Setup reads `BREW_WORK` from `.env` and asks mise to apply only the selected modules. For example, `./setup.sh --only zsh` handles only Zsh. To switch profiles, set `BREW_WORK` to `true` or `false`, then run `./setup.sh --only mise,bash,zsh,ssh`. Switching off work removes matching work links and keeps personal files and unrelated symlinks.
 
-Setup backs up existing regular files before linking them. It also points iTerm2 at the [preferences file](conf/iterm) in this repo.
+Setup moves an existing regular file to a hidden, timestamped backup next to the original before linking it. If deployment fails and the destination is empty, setup restores the backup. The Starship module still copies missing fonts and the iTerm2 module points at the [preferences folder](conf/iterm).
+
+To inspect or apply the links directly, run these commands from the checkout. Use `-E work` for work machines and omit it for shared links only. The native commands use mise's environment selection independently of `.env`.
+
+```sh
+mise -E work dot status
+mise -E work dot apply --dry-run
+mise -E work dot apply
+```
+
+Direct `mise dot apply` stops at conflicting regular files and can repoint existing symlinks. Review the preview first. Omitting `-E work` leaves previously deployed work links in place. Use the setup command above to remove them. Direct link deployment skips software and font installation.
 
 ### Install Software with Brew
 
@@ -81,4 +85,4 @@ The [update task](mise.toml) runs in the dotfiles checkout. You can also run `mi
 
 Updates skip setup prompts, configuration writes and explicit cleanup steps. Use each app's updater or the Mac App Store for GUI apps. Run `brew upgrade --cask` separately if you want Homebrew to update eligible casks.
 
-Run `/bin/bash tests/tooling.sh` to check setup and update routing in a temporary home with stubbed package managers.
+Run `/bin/bash tests/tooling.sh` to check link deployment, backups, profile switching and update routing in a temporary home. It runs mise's dotfile commands and task runner with package installs and upgrades stubbed out.

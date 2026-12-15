@@ -19,9 +19,8 @@ function install_brew() {
   fi
   success "brew installed successfully"
 
-  # Set up the shell init files and reload so brew is available for next steps.
-  shell_init profile "eval \"\$(${BREWDIR}/bin/brew shellenv)\""
-  reload_shell
+  # Use brew now. The profiles deployed by mise handle future login shells.
+  eval "$("${BREWDIR}/bin/brew" shellenv)"
 }
 
 

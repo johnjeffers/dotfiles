@@ -24,15 +24,6 @@ function fail()    { echo -e "${RED}${1}${RESET}" >&2; exit 1; }
 function v_info()  { if [[ "${VERBOSE}" == true ]]; then echo -e "${GRAY}${1}${RESET}"; fi; }
 
 
-# Archive a file, use timestamp as extension
-function archive_file() {
-  local archive=""
-  archive="${1}.$(date '+%Y%m%d%H%M%S')"
-  info "Creating archive of ${1} to ${archive}"
-  mv "${1}" "${archive}"
-}
-
-
 # Create directory if it doesn't already exist.
 function create_directory() {
   v_info "Checking if directory ${RESET}${1}${GRAY} exists..."
@@ -45,97 +36,49 @@ function create_directory() {
 }
 
 
-# Symlink src -> dest, archiving any existing real file at dest first.
-# Usage:
-#   link_with_backup [src] [dest]
-function link_with_backup() {
-  local src="${1}"
-  local dest="${2}"
-  if file_exists "${dest}" && not_symlink "${dest}"; then
-    archive_file "${dest}"
+# Scope mise to the requested module. Never force a conflicting file or directory.
+function apply_dotfiles() {
+  if command_missing mise; then
+    fail "Cannot find mise! Run the brew module first."
   fi
-  create_softlink "${src}" "${dest}"
-}
 
-
-# Create symlink if it doesn't already exist.
-function create_softlink() {
-  local src="${1}"
-  local dest="${2}"
-  local current_target=""
-
-  v_info "Checking if symlink ${RESET}${dest}${GRAY} exists..."
-
-  if is_symlink "${dest}"; then
-    current_target="$(readlink "${dest}")"
-    if [[ "${current_target}" == "${src}" ]]; then
-      v_info "Symlink ${RESET}${dest}${GRAY} already exists"
-      return
+  local target name backup
+  for target in "$@"; do
+    backup=""
+    if file_exists "${target}" && not_symlink "${target}"; then
+      # Keep backups out of the SSH config.local* include glob.
+      name="${target##*/}"
+      backup="${target%/*}/.${name#.}.$(date '+%Y%m%d%H%M%S')"
+      if [[ -e "${backup}" || -L "${backup}" ]]; then
+        fail "Backup already exists: ${backup}"
+      fi
+      info "Backing up ${target} to ${backup}"
+      mv "${target}" "${backup}"
     fi
 
-    info "Replacing symlink ${RESET}${dest} -> ${src}${GRAY}"
-    unlink "${dest}"
-    ln -s "${src}" "${dest}"
-  elif [[ ! -e "${dest}" ]]; then
-    info "Soft linking ${RESET}${dest} -> ${src}${GRAY}"
-    ln -s "${src}" "${dest}"
-  else
-    v_info "${RESET}${dest}${GRAY} already exists"
-  fi
+    if ! mise dot apply --yes "${target}"; then
+      if [[ -n "${backup}" && ! -e "${target}" && ! -L "${target}" ]]; then
+        mv "${backup}" "${target}"
+      fi
+      fail "Could not deploy ${target}"
+    fi
+  done
 }
 
 
-# Add a init_cmd to bash and zsh init files if it doesn't already exist.
-#
-# Usage:
-#   shell_init [initrc|profile] [init_cmd to add]
-function shell_init() {
-  local init_type="${1}"
-  local init_cmd="${2}"
-  local contents
-
-  # Are we handling initrc or profile?
-  local bashfile=""
-  local zshfile=""
-  case "${init_type}" in
-    initrc)
-      bashfile="${HOME}/.bashrc"
-      zshfile="${HOME}/.zshrc";;
-    profile)
-      bashfile="${HOME}/.bash_profile"
-      zshfile="${HOME}/.zprofile";;
-    *) fail "Invalid init_type [rc|pr]";;
-  esac
-
-  contents="
-# Added by dotfiles setup script
-${init_cmd}"
-
-  # Write to zsh init files.
-  if ! grep "${init_cmd}" "${zshfile}" >/dev/null 2>&1; then
-    touch "${zshfile}"  # Create the file if it doesn't exist.
-    echo -e "${contents}" >> "${zshfile}"
-    info "Added init_cmd to ${zshfile}"
-    info "${RESET}${init_cmd}"
+function apply_work_dotfiles() {
+  if [[ "${BREW_WORK}" == true ]]; then
+    MISE_ENV=work apply_dotfiles "$@"
+    return
   fi
-  # Write to bash init files.
-  if ! grep "${init_cmd}" "${bashfile}" >/dev/null 2>&1; then
-    touch "${bashfile}" # Create the file if it doesn't exist
-    echo -e "${contents}" >> "${bashfile}"
-    info "Added init_cmd to ${bashfile}"
-    info "${RESET}${init_cmd}"
-  fi
-}
 
-
-# Source the init files during the script run.
-function reload_shell() {
-  set +o nounset
-  export PS1="dummyvalue"
-  if file_exists "${HOME}/.bash_profile"; then source "${HOME}/.bash_profile"; fi
-  if file_exists "${HOME}/.bashrc";       then source "${HOME}/.bashrc"; fi
-  unset PS1
-  set -o nounset
+  # Only unapply links still pointing to this checkout's work sources.
+  local target
+  for target in "$@"; do
+    if is_symlink "${target}" && mise -E work dot status --missing "${target}" >/dev/null; then
+      mise -E work dot unapply --yes "${target}"
+    fi
+  done
 }
 
 
