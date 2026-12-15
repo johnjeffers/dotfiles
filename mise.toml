@@ -71,3 +71,50 @@ curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
 test -s "$tmp"
 mv "$tmp" "$package"
 '''
+
+[tasks."dock:clear"]
+description = "Remove all pinned applications from the Dock"
+confirm = { message = "Remove all pinned applications from the Dock?", default = "no" }
+run = [
+  "defaults write com.apple.dock persistent-apps -array",
+  "killall Dock || true",
+]
+
+[tasks.hostname]
+description = "Set the computer name, hostname and Bonjour name"
+interactive = true
+shell = "bash -c"
+run = '''
+set -eu
+read -r -p "New name (press Return to keep $(hostname -s)): " name
+[[ -n "$name" ]] || exit 0
+sudo scutil --set ComputerName "$name"
+sudo scutil --set HostName "$name.local"
+sudo scutil --set LocalHostName "$name"
+'''
+
+[tasks.touch-id]
+description = "Enable Touch ID for sudo without replacing local PAM rules"
+interactive = true
+shell = "sh -c"
+run = '''
+set -eu
+file=/etc/pam.d/sudo_local
+if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
+  echo "Refusing to modify $file. Expected a regular file." >&2
+  exit 1
+fi
+if [ -s "$file" ]; then
+  if grep -Eq '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so([[:space:]]|$)' "$file"; then
+    echo "Touch ID is already configured for sudo."
+    exit 0
+  elif [ "$?" -ne 1 ]; then
+    exit 1
+  fi
+fi
+# Start a new line even when the last local rule has no trailing newline.
+{
+  if [ -s "$file" ]; then echo; fi
+  echo 'auth sufficient pam_tid.so'
+} | sudo tee -a "$file" >/dev/null
+'''

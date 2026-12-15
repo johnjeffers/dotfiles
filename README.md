@@ -45,12 +45,32 @@ env = ["work", "desktop"]
 | Option | Effect |
 | --- | --- |
 | [work](mise.work.toml) | Adds the [work Brewfile](Brewfile.work), [mise tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH include |
-| [desktop](mise.desktop.toml) | Sets Dock, Finder, scrolling and sidebar preferences |
+| [desktop](mise.desktop.toml) | Applies [macOS preferences](#macos-preferences) and restarts Finder and the Dock |
 | [firewall](mise.firewall.toml) | Enables the macOS application firewall with administrator privileges |
 
 Preview with `mise bootstrap --dry-run`. It prints hooks without running them. Use `mise -E desktop bootstrap macos defaults status` or `mise -E firewall bootstrap firewall status` to inspect individual settings. Removing an option leaves installed software and applied preferences in place.
 
 To retire work settings, remove `work` from the file, run `mise bootstrap unapply work` in the checkout and open a new terminal. It removes matching work links and keeps personal files and Git identities.
+
+## macOS preferences
+
+With `desktop` selected, **each full `mise bootstrap` restarts Finder and the Dock**, even if the preferences already match. Finish any Finder file transfers first. To preview just the macOS and iTerm2 preferences, run this from the checkout. Remove `--dry-run` to apply them.
+
+```sh
+mise -E desktop bootstrap --only macos-defaults --dry-run
+```
+
+- The Dock moves to the left, sets icon size to 40 and hides recent apps. Your pinned apps stay in place.
+- Finder shows drives, the path bar and desktop item info. Desktop labels appear on the right. Icons snap to a grid with icon size 64 and spacing of 100 on the desktop and 60 in Finder windows.
+- Sound stays in the menu bar and the sidebar uses small icons. The profile disables natural scrolling, the empty Trash warning and window restoration at login.
+
+Run these commands individually from the checkout when needed. Setup and `swup` skip all three. Changing the hostname or enabling Touch ID requires administrator privileges.
+
+| Command | Effect |
+| --- | --- |
+| `mise run dock:clear` | Asks before removing **all pinned apps** and restarting the Dock. Folders stay in place. |
+| `mise run touch-id` | Enables Touch ID for `sudo` in `/etc/pam.d/sudo_local`. Preserves existing rules and skips an active Touch ID rule. |
+| `mise run hostname` | Prompts for a name such as `office-mac`. Sets the computer and Bonjour names and uses `office-mac.local` as the hostname. Press Return to keep the current names. |
 
 ## Git
 

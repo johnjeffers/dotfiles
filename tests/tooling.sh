@@ -124,24 +124,103 @@ echo "Testing macOS profiles"
 project_mise -E work bootstrap --dry-run > preview.log 2>&1
 grep -Fq "$repo/conf/iterm" preview.log
 grep -Fq 'com.googlecode.iterm2 PrefsCustomFolder' preview.log
+if grep -Fq 'post-defaults' preview.log; then exit 1; fi
 for profiles in work firewall; do
   project_mise -E "$profiles" bootstrap macos defaults status --json | jq -e '
     .macos_defaults.entries | length == 2 and all(.domain == "com.googlecode.iterm2")
   ' >/dev/null
 done
 project_mise -E desktop bootstrap macos defaults status --json | jq -e --arg home "$HOME" '
+  def prefs($domain):
+    map(select(.domain == $domain and .path == null and .host == "any")) | from_entries;
+  def icons($view):
+    map(select(.domain == "com.apple.finder" and .key == $view and .host == "any"
+      and (.path | length) == 2 and .path[0] == "IconViewSettings")
+      | {key: .path[1], value}) | from_entries;
+  {arrangeBy: "grid", gridSpacing: 60, iconSize: 64} as $standard |
   .macos_defaults.entries |
-  length == 18 and all(.scope == "user" and .path == null) and
-  any(.key == "orientation" and .value == "left") and
-  any(.key == "show-recents" and .value == false) and
-  any(.key == "NewWindowTargetPath" and .value == ("file://" + $home)) and
-  all(.key != "persistent-apps" and .key != "tilesize" and .key != "WarnOnEmptyTrash")
+  length == 35 and all(.scope == "user" and .key != "persistent-apps") and
+  prefs("com.apple.dock") == {orientation: "left", "show-recents": false, tilesize: 40} and
+  prefs("NSGlobalDomain") == {"com.apple.swipescrolldirection": false, NSTableViewDefaultSizeMode: 1} and
+  prefs("com.apple.controlcenter") == {"NSStatusItem Visible Sound": true} and
+  any(.domain == "com.apple.controlcenter" and .key == "Sound" and .host == "current" and .value == 18) and
+  prefs("com.apple.loginwindow") == {TALLogoutSavesState: false, LoginwindowLaunchesRelaunchApps: false} and
+  prefs("com.apple.desktopservices") == {DSDontWriteNetworkStores: true, DSDontWriteUSBStores: true} and
+  prefs("com.apple.finder") == {
+    ShowExternalHardDrivesOnDesktop: true, ShowHardDrivesOnDesktop: true,
+    ShowMountedServersOnDesktop: true, ShowRemovableMediaOnDesktop: true,
+    ShowPathbar: true, ShowRecentTags: false, WarnOnEmptyTrash: false, _FXSortFoldersFirst: true,
+    NewWindowTarget: "PfLo", NewWindowTargetPath: ("file://" + $home), FXDefaultSearchScope: "SCcf"
+  } and
+  icons("DesktopViewSettings") == ($standard + {gridSpacing: 100, showItemInfo: true, labelOnBottom: false}) and
+  icons("FK_StandardViewSettings") == $standard and icons("StandardViewSettings") == $standard
 ' >/dev/null
+project_mise -E desktop bootstrap --only macos-defaults --dry-run > desktop.log 2>&1
+grep -Fq 'killall Finder' desktop.log
+grep -Fq 'killall Dock' desktop.log
+if grep -Eq 'persistent-apps|sudo_local|scutil' desktop.log; then exit 1; fi
 project_mise -E work,desktop bootstrap firewall status --json | jq -se 'flatten == []' >/dev/null
 project_mise -E firewall bootstrap firewall status --json | jq -e '
   length == 1 and .[0].id.name == "macos" and .[0].desired == "enabled"
 ' >/dev/null
 [[ ! -e log && ! -e .zshrc && ! -e downloads && ! -e .oh-my-zsh ]]
+
+# Exercise the explicit tasks with no system defaults, killall or sudo on PATH.
+function check_macos_tasks() {
+  local command
+  mkdir -p "$tmp/tasks/bin"
+  sed 's|/etc/pam\.d/sudo_local|~/sudo_local|' "$repo/mise.toml" > "$tmp/tasks/mise.toml"
+  local repo="$tmp/tasks"
+  for command in defaults killall; do ln -s "$tmp/bin/brew" "$repo/bin/$command"; done
+  for command in env grep; do ln -s "/usr/bin/$command" "$repo/bin/$command"; done
+  cat > "$repo/bin/sudo" <<'SH'
+#!/bin/sh
+echo "sudo $*" >> "$HOME/log"
+case "$1" in
+  scutil) exit 0 ;;
+  tee) test "$2" = -a && test "$3" = "$HOME/sudo_local" && /usr/bin/tee -a "$3" ;;
+  *) exit 1 ;;
+esac
+SH
+  chmod +x "$repo/bin/sudo"
+  local PATH="$repo/bin:/bin"
+  project_mise trust
+  if project_mise run dock:clear </dev/null > confirm.log 2>&1; then exit 1; fi
+  grep -q 'confirmation' confirm.log
+  printf '\n' | project_mise run hostname
+  [[ ! -s log ]]
+  project_mise run --yes dock:clear
+  printf 'test-mac\n' | project_mise run hostname
+  /usr/bin/diff -u - log <<EOF
+defaults write com.apple.dock persistent-apps -array
+killall Dock
+sudo scutil --set ComputerName test-mac
+sudo scutil --set HostName test-mac.local
+sudo scutil --set LocalHostName test-mac
+EOF
+
+  project_mise run touch-id
+  [[ "$(cat sudo_local)" == 'auth sufficient pam_tid.so' ]]
+  printf '#auth sufficient pam_tid.so\nauth optional custom.so' > sudo_local
+  project_mise run touch-id
+  : > log
+  project_mise run touch-id
+  [[ ! -s log ]]
+  /usr/bin/diff -u - sudo_local <<EOF
+#auth sufficient pam_tid.so
+auth optional custom.so
+auth sufficient pam_tid.so
+EOF
+  printf 'auth\tsufficient  pam_tid.so\n' > sudo_local
+  project_mise run touch-id
+  [[ ! -s log ]]
+  mv sudo_local saved-rules
+  ln -s saved-rules sudo_local
+  if project_mise run touch-id > symlink.log 2>&1; then exit 1; fi
+  [[ ! -s log && -L sudo_local ]]
+}
+echo "Testing optional macOS tasks"
+check_macos_tasks
 
 project_mise bootstrap --only packages --yes
 [[ "$(cat log)" == "brew bundle install --no-upgrade --file $repo/Brewfile" ]]
@@ -276,7 +355,7 @@ swup --dry-run > "$HOME/preview.log" 2>&1
 [[ ! -s "$HOME/log" ]]
 [[ "$(find "$HOME/.local/share/mise/installs" -type d | sort)" == "$before" ]]
 grep -q 'bootstrap: upgrading tools' "$HOME/preview.log"
-if grep -Eq 'bootstrap: (dotfiles|system defaults|firewall|repos|running)' "$HOME/preview.log"; then exit 1; fi
+if grep -Eq 'bootstrap: (dotfiles|system defaults|post-defaults|firewall|repos|running)' "$HOME/preview.log"; then exit 1; fi
 swup
 [[ "$PWD" == "$HOME/project" && "$MISE_ENV" == home ]]
 SH
