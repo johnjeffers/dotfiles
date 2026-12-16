@@ -70,7 +70,7 @@ function check_shells() {
             [[ -z "${orb_shell:-}${aws_loaded:-}" && ":$PATH:" != *":$HOME/dev/bin:"* ]]
           fi
           if [[ "$SH_NAME" == zsh && "$MODE" != login ]]; then
-            whence git-pull-dirs dockerhub-tags >/dev/null
+            whence git-branch-cleanup git-pretty-log dockerhub-tags >/dev/null
             for helper in ssologin ecrlogin tf ecs-exec kgn kset watch-rds-status; do
               if whence "$helper" >/dev/null; then [[ "$PROFILE" == work ]]; else [[ "$PROFILE" == shared ]]; fi
             done
@@ -518,7 +518,6 @@ echo "Testing Zsh helpers without calling cloud services or Docker"
 env -i HOME="$HOME" PATH="$PATH" /bin/zsh -f <<'ZSH'
 set -e
 source ~/git/personal/dotfiles/conf/zsh/functions/docker.sh
-source ~/git/personal/dotfiles/conf/zsh/functions/git.sh
 source ~/git/personal/dotfiles/conf/zsh/work/aws.sh
 source ~/git/personal/dotfiles/conf/zsh/work/kubernetes.sh
 
@@ -546,18 +545,6 @@ kset 2
 if kset 0 2>/dev/null; then exit 1; fi
 kunset
 [[ -z "$KUBECONFIG" ]] || exit 1
-
-mkdir -p "projects/clean repo/.git" projects/dirty/.git projects/untracked/.git
-cd projects
-git() {
-  case "$3" in
-    rev-parse) [[ "$2" != */untracked ]] ;;
-    status) if [[ "$2" == */dirty ]]; then echo ' M local'; fi ;;
-    *) echo "$@" >> "$HOME/git-calls" ;;
-  esac
-}
-git-pull-dirs
-[[ "$PWD" == "$HOME/projects" && "$(cat ~/git-calls)" == "-C $HOME/projects/clean repo pull --ff-only" ]] || exit 1
 ZSH
 
 echo "Testing work setup and checkout-local selection"
