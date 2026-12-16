@@ -13,7 +13,7 @@ With `desktop` selected, **a full run restarts Finder and the Dock**. Finish any
 
 ## New Mac
 
-Run `xcode-select --install` and wait for Command Line Tools. Install [Homebrew](https://brew.sh/), sign in to the App Store for CopyClip and Pixelmator Pro, and close Sublime Text. On a work Mac, use `./setup.sh -E work` for the last command.
+Run `xcode-select --install` and wait for Command Line Tools. Sign in to the App Store for CopyClip and Pixelmator Pro, and close Sublime Text. On a work Mac, use `./setup.sh -E work` for the last command.
 
 ```sh
 git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
@@ -21,7 +21,9 @@ cd ~/git/personal/dotfiles
 ./setup.sh
 ```
 
-The script installs mise through Homebrew if needed. Mise installs software, links the shell and SSH files, and configures Starship, Oh My Zsh, iTerm2, fonts and Sublime Text. Answer the [Git setup](#git) prompts during installation. First-time work setup saves `work` in this checkout's `.miserc.local.toml` and leaves any existing selection alone. Keep the checkout in place and open a new terminal.
+`./setup.sh` installs [Homebrew](https://brew.sh/) and mise if missing. Follow the Homebrew installer prompts and setup will continue in the same terminal.
+
+Mise installs software, links the shell and SSH files, and configures Starship, Oh My Zsh, iTerm2, fonts and Sublime Text. Answer the [Git setup](#git) prompts during installation. First-time work setup saves `work` in this checkout's `.miserc.local.toml` and leaves any existing selection alone. Keep the checkout in place and open a new terminal.
 
 ## Existing Mac
 
@@ -93,5 +95,3 @@ The [shared settings](conf/git/config) use SSH for GitHub and sign commits with 
 - [Shared tools](conf/mise/tools.toml) provide Go and Node with its bundled npm. Homebrew supplies Python 3. Keep Wails, Biome and Python development tools in the projects that need them.
 - Shell, SSH and Starship links point into this repo. Personal shell overrides go in `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local` or `~/.zshrc.local`. Personal SSH settings go in `~/.ssh/config.local`.
 - Sublime Text gets [defaults](conf/sublime) only for missing files. To restore a default, quit Sublime, move that file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.
-
-Run `/bin/bash tests/tooling.sh` on macOS with mise, Starship and jq 1.7 or newer. Tests use temporary homes, local Git repositories and stand-ins for external services.

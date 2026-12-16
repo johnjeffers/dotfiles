@@ -9,14 +9,26 @@ unset MISE_ENV
 if ! command -v brew >/dev/null; then
   export PATH="/opt/homebrew/bin:$PATH"
 fi
-if ! command -v mise >/dev/null; then
-  case " $* " in
-    *" --dry-run "*|*" -n "*|*" --help "*|*" -h "*)
+
+case " $* " in
+  *" --dry-run "*|*" -n "*|*" --help "*|*" -h "*)
+    if ! command -v brew >/dev/null; then echo "Setup would install Homebrew."; fi
+    if ! command -v mise >/dev/null; then
       echo "Setup would run 'brew install mise'. Further preview requires mise."
-      exit 0 ;;
-  esac
-  brew install mise
-fi
+      exit 0
+    fi ;;
+  *)
+    if ! command -v brew >/dev/null; then
+      echo "Installing Homebrew..."
+      installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)
+      /bin/bash -c "$installer"
+      if ! command -v brew >/dev/null; then
+        echo "Homebrew installation did not provide /opt/homebrew/bin/brew." >&2
+        exit 1
+      fi
+    fi
+    if ! command -v mise >/dev/null; then brew install mise; fi ;;
+esac
 
 case "${1:-}" in
   git|dock:clear|hostname|touch-id)
