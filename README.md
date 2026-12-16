@@ -24,6 +24,7 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 
 | Command | What it does |
 | --- | --- |
+| `dfsetup --help` | List commands, options and profiles |
 | `dfsetup --dry-run` | Preview changes |
 | `dfsetup --only packages,tools` | Update software only |
 | `dfsetup git` | Change your name, emails or repository directories |

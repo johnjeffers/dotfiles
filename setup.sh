@@ -1,6 +1,39 @@
 #!/bin/sh
 set -eu
 
+case "${1:-}" in
+  -h|--help)
+    cat <<'EOF'
+Usage
+  ./setup.sh [command] [options]   From this checkout
+  dfsetup [command] [options]      From anywhere after setup
+
+With no arguments, install or update software and apply dotfiles and profiles.
+
+Commands
+  git                    Review your Git name, emails and repository directories
+  dot status             Check dotfiles for changes and conflicts
+  dot apply              Apply dotfiles
+  hostname               Rename this Mac
+  touch-id               Enable Touch ID for sudo
+  dock:clear             Ask before removing all pinned apps from the Dock
+  unapply work           Remove work links after deselecting the work profile
+
+Options
+  -h, --help             Show this help
+  -n, --dry-run          Preview changes
+  --only packages,tools  Update software only
+  --skip-dirty           Leave modified repositories alone
+  -E <profiles>          Select profiles, e.g. dfsetup -E work,desktop
+
+Profiles (save your selection in .miserc.local.toml)
+  work                   Add work tools, shell helpers and OrbStack SSH settings
+  desktop                Apply macOS preferences and restart Finder and the Dock
+  firewall               Enable the macOS firewall with administrator privileges
+EOF
+    exit 0 ;;
+esac
+
 # Use this checkout's profiles even when called from another mise project.
 cd -P "$(dirname "$0")"
 unset MISE_ENV
