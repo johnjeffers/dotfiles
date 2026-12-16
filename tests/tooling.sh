@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
 repo="$tmp/dotfiles test"
 mkdir -p "$repo" "$tmp/bin" "$tmp/home/.config/mise"
-cp -R Brewfile Brewfile.work conf fonts mise*.toml "$repo/"
+cp -R Brewfile Brewfile.work conf fonts mise*.toml setup.sh "$repo/"
 ln -s "$mise_bin" "$tmp/bin/mise"
 ln -s "$jq_bin" "$tmp/bin/jq"
 
@@ -23,6 +23,9 @@ function project_mise() (
   env -i HOME="$HOME" PATH="$PATH" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file \
     MISE_CONFIG_DIR="${MISE_CONFIG_DIR:-$HOME/.config/mise}" "$mise_bin" "$@"
 )
+function project_setup() {
+  env -i HOME="$HOME" PATH="$PATH" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file "$repo/setup.sh" "$@"
+}
 
 # Use the deployed files and stub the external shell integrations.
 function check_shells() {
@@ -45,7 +48,7 @@ function check_shells() {
         PROFILE="$profile" MODE="$mode" SH_NAME="$shell" MISE_ENV=work \
         "/bin/$shell" "${options[@]}" "$flags" '
           set -e
-          alias swup=false
+          alias dfsetup=false
           if [[ "$SH_NAME" == bash ]]; then
             if [[ "$MODE" == interactive ]]; then source ~/.bashrc; else source ~/.bash_profile; fi
           else
@@ -77,7 +80,7 @@ function check_shells() {
               [[ "$plugins_seen" == "docker git" ]]
             fi
           fi
-          alias swup | grep -q "mise bootstrap"
+          alias dfsetup | grep -Fq "setup.sh"
         '
       [[ "$(grep -c '^mise activate ' log)" == 1 ]]
       if [[ "$mode" == login ]]; then
@@ -94,6 +97,7 @@ function check_shells() {
 cat > "$tmp/bin/brew" <<'SH'
 #!/bin/sh
 echo "${0##*/} $*" >> "$HOME/log"
+if [ "$*" = "install mise" ]; then ln -s available-mise "${0%/*}/mise"; fi
 SH
 cat > "$tmp/bin/curl" <<'SH'
 #!/bin/sh
@@ -121,16 +125,16 @@ license="$settings/Theme - Monokai Pro.sublime-settings"
 
 # These settings affect the real Mac even with a temporary HOME. Only read or preview them.
 echo "Testing macOS profiles"
-project_mise -E work bootstrap --dry-run > preview.log 2>&1
+project_setup -E work --dry-run > preview.log 2>&1
 grep -Fq "$repo/conf/iterm" preview.log
 grep -Fq 'com.googlecode.iterm2 PrefsCustomFolder' preview.log
 if grep -Fq 'post-defaults' preview.log; then exit 1; fi
 for profiles in work firewall; do
-  project_mise -E "$profiles" bootstrap macos defaults status --json | jq -e '
+  project_setup -E "$profiles" macos defaults status --json | jq -e '
     .macos_defaults.entries | length == 2 and all(.domain == "com.googlecode.iterm2")
   ' >/dev/null
 done
-project_mise -E desktop bootstrap macos defaults status --json | jq -e --arg home "$HOME" '
+project_setup -E desktop macos defaults status --json | jq -e --arg home "$HOME" '
   def prefs($domain):
     map(select(.domain == $domain and .path == null and .host == "any")) | from_entries;
   def icons($view):
@@ -155,12 +159,12 @@ project_mise -E desktop bootstrap macos defaults status --json | jq -e --arg hom
   icons("DesktopViewSettings") == ($standard + {gridSpacing: 100, showItemInfo: true, labelOnBottom: false}) and
   icons("FK_StandardViewSettings") == $standard and icons("StandardViewSettings") == $standard
 ' >/dev/null
-project_mise -E desktop bootstrap --only macos-defaults --dry-run > desktop.log 2>&1
+project_setup -E desktop --only macos-defaults --dry-run > desktop.log 2>&1
 grep -Fq 'killall Finder' desktop.log
 grep -Fq 'killall Dock' desktop.log
 if grep -Eq 'persistent-apps|sudo_local|scutil' desktop.log; then exit 1; fi
-project_mise -E work,desktop bootstrap firewall status --json | jq -se 'flatten == []' >/dev/null
-project_mise -E firewall bootstrap firewall status --json | jq -e '
+project_setup -E work,desktop firewall status --json | jq -se 'flatten == []' >/dev/null
+project_setup -E firewall firewall status --json | jq -e '
   length == 1 and .[0].id.name == "macos" and .[0].desired == "enabled"
 ' >/dev/null
 [[ ! -e log && ! -e .zshrc && ! -e downloads && ! -e .oh-my-zsh ]]
@@ -169,10 +173,12 @@ project_mise -E firewall bootstrap firewall status --json | jq -e '
 function check_macos_tasks() {
   local command
   mkdir -p "$tmp/tasks/bin"
+  cp "$repo/setup.sh" "$tmp/tasks/"
   sed 's|/etc/pam\.d/sudo_local|~/sudo_local|' "$repo/mise.toml" > "$tmp/tasks/mise.toml"
   local repo="$tmp/tasks"
-  for command in defaults killall; do ln -s "$tmp/bin/brew" "$repo/bin/$command"; done
-  for command in env grep; do ln -s "/usr/bin/$command" "$repo/bin/$command"; done
+  ln -s "$mise_bin" "$repo/bin/mise"
+  for command in brew defaults killall; do ln -s "$tmp/bin/brew" "$repo/bin/$command"; done
+  for command in dirname env grep; do ln -s "/usr/bin/$command" "$repo/bin/$command"; done
   cat > "$repo/bin/sudo" <<'SH'
 #!/bin/sh
 echo "sudo $*" >> "$HOME/log"
@@ -185,12 +191,14 @@ SH
   chmod +x "$repo/bin/sudo"
   local PATH="$repo/bin:/bin"
   project_mise trust
-  if project_mise run dock:clear </dev/null > confirm.log 2>&1; then exit 1; fi
+  if project_setup dock:clear </dev/null > confirm.log 2>&1; then exit 1; fi
   grep -q 'confirmation' confirm.log
-  printf '\n' | project_mise run hostname
+  project_setup touch-id --dry-run
+  [[ ! -e sudo_local ]]
+  printf '\n' | project_setup hostname
   [[ ! -s log ]]
-  project_mise run --yes dock:clear
-  printf 'test-mac\n' | project_mise run hostname
+  project_setup dock:clear --yes
+  printf 'test-mac\n' | project_setup hostname
   /usr/bin/diff -u - log <<EOF
 defaults write com.apple.dock persistent-apps -array
 killall Dock
@@ -199,12 +207,12 @@ sudo scutil --set HostName test-mac.local
 sudo scutil --set LocalHostName test-mac
 EOF
 
-  project_mise run touch-id
+  project_setup touch-id
   [[ "$(cat sudo_local)" == 'auth sufficient pam_tid.so' ]]
   printf '#auth sufficient pam_tid.so\nauth optional custom.so' > sudo_local
-  project_mise run touch-id
+  project_setup touch-id
   : > log
-  project_mise run touch-id
+  project_setup touch-id
   [[ ! -s log ]]
   /usr/bin/diff -u - sudo_local <<EOF
 #auth sufficient pam_tid.so
@@ -212,11 +220,11 @@ auth optional custom.so
 auth sufficient pam_tid.so
 EOF
   printf 'auth\tsufficient  pam_tid.so\n' > sudo_local
-  project_mise run touch-id
+  project_setup touch-id
   [[ ! -s log ]]
   mv sudo_local saved-rules
   ln -s saved-rules sudo_local
-  if project_mise run touch-id > symlink.log 2>&1; then exit 1; fi
+  if project_setup touch-id > symlink.log 2>&1; then exit 1; fi
   [[ ! -s log && -L sudo_local ]]
 }
 echo "Testing optional macOS tasks"
@@ -264,7 +272,7 @@ if project_mise -E work dot apply --yes > conflict.log 2>&1; then
   exit 1
 fi
 [[ "$(cat .zshrc)" == original ]]
-project_mise -E work dot apply --yes --force "$HOME/.zshrc"
+project_setup dot apply -E work --yes --force "$HOME/.zshrc"
 [[ "$(cat .zshrc.[0-9]*)" == original ]]
 [[ "$(readlink .zshrc)" == "$repo/conf/zsh/.zshrc" ]]
 [[ "$(readlink .ssh/config.local)" == personal ]]
@@ -336,7 +344,7 @@ printf '[bootstrap.hooks]\npre-packages = "exit 42"\n' > project/mise.toml
 echo 'env = ["work", "desktop", "firewall"]' > "$repo/.miserc.local.toml"
 echo 'personal edit' > "$settings/Preferences.sublime-settings"
 for shell in bash zsh; do
-  echo "Testing swup in $shell"
+  echo "Testing dfsetup in $shell"
   env -i HOME="$HOME" HOMEBREW_PREFIX="$tmp/shell" PATH="$tmp/shell/bin:$PATH" \
     TEST_PATH="$PATH" MISE_ENV=home GIT_ALLOW_PROTOCOL=file MISE_USE_VERSIONS_HOST=0 \
     MISE_USE_VERSIONS_HOST_TRACK=0 MISE_MINIMUM_RELEASE_AGE=0 "/bin/$shell" -s <<'SH'
@@ -347,16 +355,26 @@ if [ -n "${BASH_VERSION:-}" ]; then
 else
   source ~/.zprofile
 fi
-export PATH="$TEST_PATH"
 cd "$HOME/project"
+# Check the bare alias with the shell's mise stub before previewing real setup.
+: > "$HOME/log"
+dfsetup
+[[ "$(cat "$HOME/log")" == "mise bootstrap --upgrade" ]]
+export PATH="$TEST_PATH"
 : > "$HOME/log"
 before=$(find "$HOME/.local/share/mise/installs" -type d | sort)
-swup --dry-run > "$HOME/preview.log" 2>&1
+# Leave the local Oh My Zsh test changes in place.
+dfsetup --dry-run --skip-dirty > "$HOME/preview.log" 2>&1
+for phase in dotfiles 'system defaults' post-defaults firewall repos 'upgrading tools'; do
+  grep -Fq "bootstrap: $phase" "$HOME/preview.log"
+done
+grep -Fq 'Brewfile.work' "$HOME/preview.log"
+dfsetup --only packages,tools --dry-run > "$HOME/preview.log" 2>&1
 [[ ! -s "$HOME/log" ]]
 [[ "$(find "$HOME/.local/share/mise/installs" -type d | sort)" == "$before" ]]
 grep -q 'bootstrap: upgrading tools' "$HOME/preview.log"
 if grep -Eq 'bootstrap: (dotfiles|system defaults|post-defaults|firewall|repos|running)' "$HOME/preview.log"; then exit 1; fi
-swup
+dfsetup --only packages,tools
 [[ "$PWD" == "$HOME/project" && "$MISE_ENV" == home ]]
 SH
   diff -u - log <<EOF
@@ -378,7 +396,7 @@ project_mise bootstrap --only task --yes
 [[ ! -L .ssh/config.local && -L .ssh/config.local-orbstack ]]
 mv .ssh/preserved .ssh/config.local
 rm "$repo/.miserc.local.toml"
-project_mise bootstrap unapply work --yes
+project_setup unapply work --yes
 [[ "$(readlink .ssh/config.local)" == personal ]]
 for overlay in .config/dotfiles/work.sh .ssh/config.local-orbstack "$work"; do
   [[ ! -L "$overlay" ]]
@@ -473,12 +491,21 @@ export HOME="$tmp/fresh"
 mkdir -p "$HOME"
 cd "$HOME"
 git init -q "$repo"
-git -C "$repo" add Brewfile Brewfile.work conf fonts mise*.toml
+git -C "$repo" add Brewfile Brewfile.work conf fonts mise*.toml setup.sh
 git -C "$repo" -c user.name=Test -c user.email=test@example.org commit -qm initial
 fresh="$HOME/git/personal/dotfiles"
-env -i PATH="$PATH" HOME="$HOME" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file \
-  "$mise_bin" bootstrap --from "$repo" --from-dir "$fresh" --only packages,dotfiles,tools,task,final-hook --yes
-[[ "$(cat log)" == "brew bundle install --no-upgrade --file $fresh/Brewfile" ]]
+git clone -q "$repo" "$fresh"
+# Simulate Homebrew making mise available after the first real setup.
+mv "$tmp/bin/mise" "$tmp/bin/available-mise"
+repo="$fresh" project_setup --dry-run > preview.log
+grep -Fq 'brew install mise' preview.log
+[[ ! -e log && ! -e "$tmp/bin/mise" ]]
+repo="$fresh" project_setup --only packages,dotfiles,tools,task,final-hook --yes
+diff -u - log <<EOF
+brew install mise
+brew bundle install --no-upgrade --file $fresh/Brewfile
+brew upgrade --formula
+EOF
 [[ -L .zshrc && ! -e .config/dotfiles/work.sh && ! -e "$fresh/.env" ]]
 [[ ! -e "$fresh/.miserc.local.toml" ]]
 [[ -s "$package" && -s .gitconfig && ! -L .gitconfig ]]
@@ -538,15 +565,15 @@ export HOME="$tmp/new work"
 mkdir "$HOME"
 cd "$HOME"
 fresh="$HOME/git/personal/dotfiles"
-env -i PATH="$PATH" HOME="$HOME" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file \
-  "$mise_bin" -E work bootstrap --from "$repo" --from-dir "$fresh" --only packages,dotfiles,tools,task,final-hook --yes
+git clone -q "$repo" "$fresh"
+repo="$fresh" project_setup -E work --only packages,dotfiles,tools,task,final-hook --yes
 [[ -L .config/dotfiles/work.sh && ! -e .config/mise/miserc.local.toml ]]
 [[ "$(cat "$fresh/.miserc.local.toml")" == 'env = ["work"]' ]]
 repo="$fresh"
 project_mise trust
 : > log
-project_mise bootstrap --only packages --yes
+project_setup --only packages --yes
 grep -Fxq "brew bundle install --no-upgrade --file $fresh/Brewfile.work" log
 echo 'env = ["work", "desktop"]' > "$fresh/.miserc.local.toml"
-project_mise bootstrap --only final-hook --yes
+project_setup --only final-hook --yes
 [[ "$(cat "$fresh/.miserc.local.toml")" == 'env = ["work", "desktop"]' ]]

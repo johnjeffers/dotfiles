@@ -32,5 +32,4 @@ fi
 alias c='clear'
 alias watch='watch '
 
-# Start mise in the checkout so its .miserc.local.toml selects the profiles.
-alias swup='/usr/bin/env -u MISE_ENV -C "$DOTFILES_ROOT" DOTFILES_SWUP=1 mise bootstrap --only packages,tools --upgrade'
+alias dfsetup='"$DOTFILES_ROOT/setup.sh"'

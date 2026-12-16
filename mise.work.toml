@@ -1,6 +1,6 @@
 [bootstrap.hooks]
 pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile.work'
-# Remember first-time work setup for swup. --save-env would affect every project.
+# Remember first-time work setup in this checkout. --save-env would affect every project.
 final = '''
 cd {{ config_root | quote }}
 if [ ! -e .miserc.local.toml ] && [ ! -L .miserc.local.toml ]; then

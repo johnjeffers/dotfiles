@@ -3,8 +3,8 @@ task.run_auto_install = false
 
 [bootstrap.hooks]
 pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile'
-# Only swup upgrades formulae, including those installed outside the Brewfiles.
-post-packages = 'if [ "${DOTFILES_SWUP:-}" = 1 ]; then brew upgrade --formula; fi'
+# setup.sh upgrades formulae outside the Brewfiles too.
+post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula; fi'
 # Hooks run outside the task environment. Pass the selected profiles to the status check.
 pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(value=[]) | join(sep=",") | quote }} bash conf/mise/backup.sh'
 
