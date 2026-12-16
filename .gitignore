@@ -1,3 +1,2 @@
-.env
-.first_run
+.miserc.local.toml
 **/*.lock.json

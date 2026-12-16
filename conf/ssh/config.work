@@ -1,5 +1,1 @@
-# Included by the base ssh config on work machines via ~/.ssh/config.local.
 Include ~/.orbstack/ssh/config
-
-#Host *fusionauth.io *fusionauth.dev
-#  ProxyCommand bash -c "$HOME/.aws/ssm-ssh.sh %h"

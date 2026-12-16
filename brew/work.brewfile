@@ -1,9 +1,0 @@
-brew 'act'
-brew 'awscli'
-brew 'gh'
-brew 'hey'
-brew 'httpie'
-brew 'kubectx'
-brew 'kubernetes-cli'
-
-cask 'orbstack'

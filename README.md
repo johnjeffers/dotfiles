@@ -1,75 +1,65 @@
 # dotfiles
 
-Stuff to make it more convenient to configure and update my computers.
+Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup, use its alias **`dfsetup`** from any directory.
 
-> [!WARNING]
-> **This is written for my personal needs.** The software and config files it installs are unlikely to be exactly what you want or need. It might be a good place to get ideas for your own setup scripts, though.<br><br>**This has only been tested on MacOS.** Some of this might work on Linux or Windows, but I don't know.
+## New Mac
 
-## How to Use This Repo
+Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
 
-1. Install Xcode Command Line Tools. This installs `git`
-   ```sh
-   xcode-select --install
-   ```
-1. Clone this repo
-   ```sh
-   git clone https://github.com/johnjeffers/dotfiles.git
-   ```
-1. `cd` into the directory where you cloned the repo and run `./setup.sh --all`
+On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work option](#options) unless `.miserc.local.toml` already exists.
 
-## How it Works
-
-The script installs and configures software automatically, so I don't have to do it manually. It handles configuration primarily with symlinks to files saved in this repo, and installs and updates software using `brew`.
-
-### Git Configuration
-
-By default, the script creates directories and `.gitconfig` files under `$HOME` that will look something like this:
-
-```
-$HOME
-├─ .gitconfig  <-- global .gitconfig
-└─ git
-   ├─ personal/
-   ├─ public/
-      └─ .gitconfig  <-- public-specific .gitconfig
-   └─ company-name/
-      └─ .gitconfig  <-- work-specific .gitconfig
+```sh
+git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
+cd ~/git/personal/dotfiles
+./setup.sh
 ```
 
-Each `.gitconfig` is configured with name and email, so you can use different personas for personal, public, and work repos as necessary.
+[Setup](mise.toml) installs missing tools, including Homebrew and mise, and links your dotfiles. Follow the [Git prompts](#git), then open a new terminal. Keep the checkout in place.
 
-The actual directory locations can be overridden, and the script will prompt you to confirm or change those locations on its initial run.
+## Existing Mac
 
-### Dotfile Symlinks
+Run **`dfsetup`** to update software and reapply your settings. With `desktop` enabled, **Finder and the Dock restart** on every full run. Finish Finder transfers first.
 
-The script will create symlinks to dotfiles that configure various programs. Currently, this includes:
+To pick up changes to this repo, save local edits and run `git pull --ff-only && ./setup.sh` inside the checkout.
 
-* `~/.config/starship.toml`
-* `~/.bashrc`
-* `~/.bash_profile`
-* `~/.zprofile`
-* `~/.zshrc`
+| Command | What it does |
+| --- | --- |
+| `dfsetup --help` | List commands, options and profiles |
+| `dfsetup --dry-run` | Preview changes |
+| `dfsetup --only packages,tools` | Update software only |
+| `dfsetup git` | Change your name, emails or repository directories |
+| `dfsetup hostname` | Rename the Mac |
+| `dfsetup touch-id` | Enable Touch ID for `sudo` |
+| `dfsetup dock:clear` | Ask before removing **all pinned apps** and restarting the Dock |
 
-If any of these files already exist, the script will make a backup.
+Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
 
-### Other Configuration
+## Options
 
-* Configure iTerm2 to use the [preferences file](conf/iterm) in this repo
-* Install Python command-line tools with `uv` from the [tools file](conf/python/tools.txt).
+The default setup needs no local file. To remember options on this Mac, create `.miserc.local.toml` in the repo root and run `dfsetup`. Git ignores this file.
 
-### Install Software with Brew
-
-After config files are created, the script installs the software in the [brewfiles](brew).
-
-The brewfiles are split into categories. The [minimal](brew/1-minimal.brewfile) brewfile is always installed, while the others are conditional based on answers to the setup script questions.
-
-## Software Updates
-
-One of the aliases in the `.zshrc` file allows you to run the setup script from any directory.
+```toml
+env = ["work", "desktop"]
 ```
-alias swup='$HOME/git/personal/dotfiles/setup.sh'
-```
-Run `swup` regularly to update everything that was installed by the script.
 
-> [!NOTE]
-> One exception to the _"update all the things via script"_ dream is software that was installed via `brew cask`. Cask updates have problematic in my experience, and I had enough issues to give up on it. Apps installed by cask should be updated via their standard (usually in-app) update methods.<br><br>If you'd like to try letting cask update the apps, find the `brew cu --cleanup` line in the script and change it to `brew cu --all`.
+- [work](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings.
+- [desktop](mise.desktop.toml) applies Dock, Finder, scrolling and menu bar preferences. Check with `dfsetup -E desktop macos defaults status`.
+- [firewall](mise.firewall.toml) enables the macOS firewall with administrator privileges. Check with `dfsetup -E firewall firewall status`.
+
+Removing an option leaves installed software and applied preferences in place. To unlink work files, remove `work`, run `dfsetup unapply work` and open a new terminal.
+
+## Git
+
+[Git setup](conf/git/setup.sh) asks once for your repository directories, name and two emails. Press Return to accept a suggestion.
+
+- Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
+- Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
+
+[Git](conf/git/config) uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. Check `git config user.email` inside any repository.
+
+## Local files
+
+- **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`.
+- **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`. Setup [backs up](conf/mise/backup.sh) differing files beside the originals.
+- **Oh My Zsh** — Run `dfsetup --skip-dirty` to leave a modified checkout alone.
+- **Sublime Text** — Setup copies [defaults](conf/sublime) only for missing files. To restore one, quit Sublime Text, move the file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.

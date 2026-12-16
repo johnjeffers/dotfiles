@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# I don't use bash much, but if I need to, let's have a nice looking prompt.
+# shellcheck disable=1090,1091
 
-# MacOS warns you if you're using bash. Turn that off.
+if ! shopt -q login_shell; then source "$HOME/.config/dotfiles/common.sh" bash; fi
+
 export BASH_SILENCE_DEPRECATION_WARNING=1
-
 eval "$(starship init bash)"
 
-# shellcheck disable=1090,1091
-[ -f "${HOME}/.bashrc.local" ] && source "${HOME}/.bashrc.local"
-. "$HOME/.cargo/env"
+if [[ -f "$HOME/.bashrc.local" ]]; then source "$HOME/.bashrc.local"; fi

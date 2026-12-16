@@ -1,5 +1,4 @@
-# Glob pattern (trailing *) makes OpenSSH silently skip the include when no
-# matching file exists, so this base config works on machines without an overlay.
+# Personal overrides and the optional config.local-orbstack link.
 Include ~/.ssh/config.local*
 
 Host *

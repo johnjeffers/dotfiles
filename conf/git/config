@@ -1,0 +1,14 @@
+[user]
+	signingkey = ~/.ssh/id_ed25519.pub
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true
+
+[fetch]
+	prune = true
+[push]
+	autoSetupRemote = true
+
+[url "git@github.com:"]
+	insteadOf = https://github.com/

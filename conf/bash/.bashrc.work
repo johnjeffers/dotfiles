@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-# Sourced from .bashrc on work machines via the ~/.bashrc.local symlink.
-
-# Rust
-. "$HOME/.cargo/env"

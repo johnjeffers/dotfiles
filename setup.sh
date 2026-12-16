@@ -1,61 +1,76 @@
-#!/usr/bin/env bash
-# shellcheck disable=1090,1091,2153
+#!/bin/sh
+set -eu
 
-set -o errexit
-set -o errtrace
-set -o nounset
-set -o pipefail
+case "${1:-}" in
+  -h|--help)
+    cat <<'EOF'
+Usage
+  ./setup.sh [command] [options]   From this checkout
+  dfsetup [command] [options]      From anywhere after setup
 
-# Get the path this script lives in so it'll work if called from another directory.
-MYDIR=$(cd -- "$(dirname "$0")" >/dev/null 2>&1; pwd -P)
-cd "${MYDIR}"
+With no arguments, install or update software and apply dotfiles and profiles.
 
-# bootstrap.sh sources the other core scripts.
-source "${MYDIR}/setup/core/bootstrap.sh"
+Commands
+  git                    Review your Git name, emails and repository directories
+  dot status             Check dotfiles for changes and conflicts
+  dot apply              Apply dotfiles
+  hostname               Rename this Mac
+  touch-id               Enable Touch ID for sudo
+  dock:clear             Ask before removing all pinned apps from the Dock
+  unapply work           Remove work links after deselecting the work profile
 
-function main() {
-  argparse "$@"
-  setup_env_file
+Options
+  -h, --help             Show this help
+  -n, --dry-run          Preview changes
+  --only packages,tools  Update software only
+  --skip-dirty           Leave modified repositories alone
+  -E <profiles>          Select profiles, e.g. dfsetup -E work,desktop
 
-  if [[ "${DEBUG}" = true ]]; then set -xv; fi
+Profiles (save your selection in .miserc.local.toml)
+  work                   Add work tools, shell helpers and OrbStack SSH settings
+  desktop                Apply macOS preferences and restart Finder and the Dock
+  firewall               Enable the macOS firewall with administrator privileges
+EOF
+    exit 0 ;;
+esac
 
-  # Report which module was running if we exit non-zero. errexit kills the
-  # script silently otherwise, and .first_run won't be touched, so the next
-  # invocation re-prompts for .env values with no hint at what blew up.
-  current_module=""
-  trap '[[ -n "${current_module}" ]] && error "\nFailed during ${current_module} setup"' ERR
+# Use this checkout's profiles even when called from another mise project.
+cd -P "$(dirname "$0")"
+unset MISE_ENV
 
-  # Validate every module before running any: file must exist, source cleanly,
-  # and define setup_<module>. Catches typos and missing/misnamed functions
-  # before any module makes changes on disk.
-  for module in "${MODULES[@]}"; do
-    if file_missing "${MYDIR}/setup/modules/${module}.sh"; then
-      fail "Module '${module}' does not exist."
+# On a new Mac, Homebrew may not be on PATH until the shell files are linked.
+if ! command -v brew >/dev/null; then
+  export PATH="/opt/homebrew/bin:$PATH"
+fi
+
+case " $* " in
+  *" --dry-run "*|*" -n "*|*" --help "*|*" -h "*)
+    if ! command -v brew >/dev/null; then echo "Setup would install Homebrew."; fi
+    if ! command -v mise >/dev/null; then
+      echo "Setup would run 'brew install mise'. Further preview requires mise."
+      exit 0
+    fi ;;
+  *)
+    if ! command -v brew >/dev/null; then
+      echo "Installing Homebrew..."
+      installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)
+      /bin/bash -c "$installer"
+      if ! command -v brew >/dev/null; then
+        echo "Homebrew installation did not provide /opt/homebrew/bin/brew." >&2
+        exit 1
+      fi
     fi
-    source "${MYDIR}/setup/modules/${module}.sh"
-    if ! declare -F "setup_${module}" >/dev/null; then
-      fail "Module '${module}' does not define setup_${module}()."
-    fi
-  done
+    if ! command -v mise >/dev/null; then brew install mise; fi ;;
+esac
 
-  # Run the modules. Re-cd to MYDIR before each so a module that cd's
-  # elsewhere doesn't leave the next one in the wrong directory.
-  for module in "${MODULES[@]}"; do
-    echo ""
-    attn "Running ${module} setup..."
-    cd "${MYDIR}"
-    current_module="${module}"
-    setup_"${module}"
-  done
-  current_module=""
+case "${1:-}" in
+  git|dock:clear|hostname|touch-id)
+    # mise reads flags such as --dry-run before the task name.
+    task=$1
+    shift
+    exec mise run "$@" "$task" ;;
+  dot) exec mise "$@" ;;
+esac
 
-  # Create FLAGFILE if it doesn't exist.
-  if file_missing "${FLAGFILE}"; then
-    touch "${FLAGFILE}"
-  fi
-
-  success "\nDone!"
-}
-
-
-main "$@"
+export DOTFILES_UPGRADE=1
+exec mise bootstrap --upgrade "$@"
