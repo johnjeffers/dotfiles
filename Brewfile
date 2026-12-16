@@ -2,7 +2,6 @@ brew 'bash'
 brew 'fzf'
 brew 'git'
 brew 'jq'
-brew 'mas'
 brew 'mise'
 brew 'python'
 brew 'ripgrep'
@@ -23,6 +22,3 @@ cask 'signal'
 cask 'sublime-merge'
 cask 'sublime-text'
 cask 'zoom'
-
-mas 'CopyClip', id: 1020812363
-mas 'Pixelmator Pro', id: 1289583905

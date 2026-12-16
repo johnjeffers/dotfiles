@@ -4,7 +4,7 @@ Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup
 
 ## New Mac
 
-Run `xcode-select --install` and wait for Command Line Tools. Sign in to the App Store for CopyClip and Pixelmator Pro. Quit Sublime Text if it's open.
+Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
 
 On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work option](#options) unless `.miserc.local.toml` already exists.
 
@@ -31,7 +31,7 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 | `dfsetup touch-id` | Enable Touch ID for `sudo` |
 | `dfsetup dock:clear` | Ask before removing **all pinned apps** and restarting the Dock |
 
-Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Update GUI apps through the apps themselves or the App Store.
+Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
 
 ## Options
 
