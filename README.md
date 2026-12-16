@@ -1,19 +1,12 @@
 # dotfiles
 
-For Apple Silicon Macs. **Run [`./setup.sh`](setup.sh) for both setup and updates.** In a new terminal, `dfsetup` is an alias for the same script from any directory. Both accept the same arguments.
-
-| Command | Effect |
-| --- | --- |
-| `dfsetup` | Install and update software, apply dotfiles and run the selected [options](#options) |
-| `dfsetup --dry-run` | Preview setup without applying changes |
-| `dfsetup --only packages,tools` | Update software only |
-| `dfsetup git` | Review or change your [Git name, emails and repository directories](#git) |
-
-With `desktop` selected, **a full run restarts Finder and the Dock**. Finish any Finder file transfers first.
+Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup, use its alias **`dfsetup`** from any directory.
 
 ## New Mac
 
-Run `xcode-select --install` and wait for Command Line Tools. Sign in to the App Store for CopyClip and Pixelmator Pro, and close Sublime Text. On a work Mac, use `./setup.sh -E work` for the last command.
+Run `xcode-select --install` and wait for Command Line Tools. Sign in to the App Store for CopyClip and Pixelmator Pro. Quit Sublime Text if it's open.
+
+On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work option](#options) unless `.miserc.local.toml` already exists.
 
 ```sh
 git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
@@ -21,77 +14,51 @@ cd ~/git/personal/dotfiles
 ./setup.sh
 ```
 
-`./setup.sh` installs [Homebrew](https://brew.sh/) and mise if missing. Follow the Homebrew installer prompts and setup will continue in the same terminal.
-
-Mise installs software, links the shell and SSH files, and configures Starship, Oh My Zsh, iTerm2, fonts and Sublime Text. Answer the [Git setup](#git) prompts during installation. First-time work setup saves `work` in this checkout's `.miserc.local.toml` and leaves any existing selection alone. Keep the checkout in place and open a new terminal.
+[Setup](mise.toml) installs missing tools, including Homebrew and mise, and links your dotfiles. Follow the [Git prompts](#git), then open a new terminal. Keep the checkout in place.
 
 ## Existing Mac
 
-In your existing checkout, save local edits, keep this terminal open and run `git pull --ff-only`. Review the [options](#options) before running setup.
+Run **`dfsetup`** to update software and reapply your settings. With `desktop` enabled, **Finder and the Dock restart** on every full run. Finish Finder transfers first.
 
-```sh
-./setup.sh
-```
+To pick up changes to this repo, save local edits and run `git pull --ff-only && ./setup.sh` inside the checkout.
 
-Open a new terminal to load `dfsetup`. Run it after changing profiles, pulling configuration changes or whenever you want to update software.
+| Command | What it does |
+| --- | --- |
+| `dfsetup --dry-run` | Preview changes |
+| `dfsetup --only packages,tools` | Update software only |
+| `dfsetup git` | Change your name, emails or repository directories |
+| `dfsetup hostname` | Rename the Mac |
+| `dfsetup touch-id` | Enable Touch ID for `sudo` |
+| `dfsetup dock:clear` | Ask before removing **all pinned apps** and restarting the Dock |
 
-### Conflicts
-
-Inspect `./setup.sh dot status`. Move conflicting directories or unrelated symlinks aside. To replace a regular file such as `~/.zprofile` after reviewing it, run `./setup.sh dot apply --force ~/.zprofile` and retry setup. The [backup hook](conf/mise/backup.sh) saves differing regular files as hidden, timestamped siblings, including an existing Git config before its first edit. It checks all selected files even on a targeted apply. Use `./setup.sh --skip-dirty` to leave a modified Oh My Zsh checkout alone.
+Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Update GUI apps through the apps themselves or the App Store.
 
 ## Options
 
-The default setup needs no local file. To have `dfsetup` remember your options on this Mac, save them in `.miserc.local.toml` at the root of this checkout. Git ignores this file. For example, this selection enables work tools and desktop preferences.
+The default setup needs no local file. To remember options on this Mac, create `.miserc.local.toml` in the repo root and run `dfsetup`. Git ignores this file.
 
 ```toml
 env = ["work", "desktop"]
 ```
 
-| Option | Effect |
-| --- | --- |
-| [work](mise.work.toml) | Adds the [work Brewfile](Brewfile.work), [mise tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH include |
-| [desktop](mise.desktop.toml) | Applies [macOS preferences](#macos-preferences) and restarts Finder and the Dock |
-| [firewall](mise.firewall.toml) | Enables the macOS application firewall with administrator privileges |
+- [work](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings.
+- [desktop](mise.desktop.toml) applies Dock, Finder, scrolling and menu bar preferences. Check with `dfsetup -E desktop macos defaults status`.
+- [firewall](mise.firewall.toml) enables the macOS firewall with administrator privileges. Check with `dfsetup -E firewall firewall status`.
 
-Run `dfsetup` to apply your selection. Use `dfsetup -E desktop macos defaults status` or `dfsetup -E firewall firewall status` to inspect individual settings. Removing an option leaves installed software and applied preferences in place.
-
-To retire work settings, remove `work` from the file, run `dfsetup unapply work` and open a new terminal. It removes matching work links and keeps personal files and Git identities.
-
-## macOS preferences
-
-Select `desktop` once in [options](#options). Each full run applies these preferences and restarts Finder and the Dock, even if the preferences already match.
-
-- The Dock moves to the left, sets icon size to 40 and hides recent apps. Your pinned apps stay in place.
-- Finder shows drives, the path bar and desktop item info. Desktop labels appear on the right. Icons snap to a grid with icon size 64 and spacing of 100 on the desktop and 60 in Finder windows.
-- Sound stays in the menu bar and the sidebar uses small icons. The profile disables natural scrolling, the empty Trash warning and window restoration at login.
-
-The following actions run only when explicitly requested. Changing the hostname or enabling Touch ID requires administrator privileges.
-
-| Command | Effect |
-| --- | --- |
-| `dfsetup dock:clear` | Asks before removing **all pinned apps** and restarting the Dock. Folders stay in place. |
-| `dfsetup touch-id` | Enables Touch ID for `sudo` in `/etc/pam.d/sudo_local`. Preserves existing rules and skips an active Touch ID rule. |
-| `dfsetup hostname` | Prompts for a name such as `office-mac`. Sets the computer and Bonjour names and uses `office-mac.local` as the hostname. Press Return to keep the current names. |
+Removing an option leaves installed software and applied preferences in place. To unlink work files, remove `work`, run `dfsetup unapply work` and open a new terminal.
 
 ## Git
 
-On the first run, `./setup.sh` asks for the three repository directories, then **one name, one personal email and one work email**. Press Return to keep a suggested value from your Git files or type a replacement.
+[Git setup](conf/git/setup.sh) asks once for your repository directories, name and two emails. Press Return to accept a suggestion.
 
-| Repositories | Suggested directory | Email |
-| --- | --- | --- |
-| Personal | `~/git/personal` | Personal (default) |
-| Public | `~/git/public` | Personal |
-| Work | `~/git/mycompany` | Work |
+- Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
+- Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
 
-[Git setup](conf/git/setup.sh) creates missing directories and writes your name and personal email to `~/.gitconfig`. Only the work directory gets a conditional include. Its `.gitconfig` overrides just the email, even when `~/git` is a symlink. This works independently of the `work` software option.
+[Git](conf/git/config) uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. Check `git config user.email` inside any repository.
 
-Mise remembers only the three directories on this Mac. Routine updates skip the prompts. Use `dfsetup git` to change the settings. Check `git config user.email` inside a repository to verify the selection.
+## Local files
 
-The [shared settings](conf/git/config) use SSH for GitHub and sign commits with `~/.ssh/id_ed25519.pub`. Provision the corresponding SSH key on a new Mac.
-
-## What updates
-
-- Setup installs missing Brewfile entries, upgrades all Homebrew formulae and updates mise tools within their version constraints. GUI and App Store apps handle their own upgrades. Use `dfsetup --only packages,tools` to skip dotfiles, app settings and macOS preferences.
-- [Shared tools](conf/mise/tools.toml) provide Go and Node with its bundled npm. Homebrew supplies Python 3. Keep Wails, Biome and Python development tools in the projects that need them.
-- Shell, SSH and Starship links point into this repo. Personal shell overrides go in `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local` or `~/.zshrc.local`. Personal SSH settings go in `~/.ssh/config.local`.
-- Sublime Text gets [defaults](conf/sublime) only for missing files. To restore a default, quit Sublime, move that file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.
+- **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`.
+- **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`. Setup [backs up](conf/mise/backup.sh) differing files beside the originals.
+- **Oh My Zsh** — Run `dfsetup --skip-dirty` to leave a modified checkout alone.
+- **Sublime Text** — Setup copies [defaults](conf/sublime) only for missing files. To restore one, quit Sublime Text, move the file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.
