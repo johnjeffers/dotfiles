@@ -19,7 +19,7 @@ if ! command -v mise >/dev/null; then
 fi
 
 case "${1:-}" in
-  dock:clear|hostname|touch-id)
+  git|dock:clear|hostname|touch-id)
     # mise reads flags such as --dry-run before the task name.
     task=$1
     shift

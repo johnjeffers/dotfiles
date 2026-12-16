@@ -1,6 +1,12 @@
 [settings]
 task.run_auto_install = false
 
+# Only repository locations live in mise. Names and emails stay in Git.
+[vars]
+dotfiles_git_my_repos = { default = "" }
+dotfiles_git_public_repos = { default = "" }
+dotfiles_git_work_repos = { default = "" }
+
 [bootstrap.hooks]
 pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile'
 # setup.sh upgrades formulae outside the Brewfiles too.
@@ -24,7 +30,7 @@ LoadPrefsFromCustomFolder = true
 "~/.ssh/config" = { source = "conf/ssh/config", mode = "symlink" }
 "~/.config/starship.toml" = { source = "conf/starship/starship.toml", mode = "symlink" }
 
-# Git owns identities and conditional includes. Manage only this one include.
+# Shared defaults stay separate from each Mac's identities and conditional includes.
 "~/.config/dotfiles/gitconfig" = { source = "conf/git/config", mode = "symlink" }
 "~/.gitconfig/dotfiles" = { block = '''
 [include]
@@ -48,11 +54,19 @@ variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
 
+[tasks.git]
+description = "Review Git name, emails and repository directories"
+interactive = true
+run = "bash conf/git/setup.sh --edit"
+
 [tasks.bootstrap]
-description = "Retire legacy links and install Package Control if missing"
+description = "Configure Git identities, retire legacy links and install Package Control if missing"
+interactive = true
 shell = "sh -c"
 run = '''
 set -eu
+bash conf/git/setup.sh
+
 # Only retire this checkout's old SSH link after its replacement exists.
 old="$HOME/.ssh/config.local"
 if [ -L "$old" ] && [ "$old" -ef conf/ssh/config.work ] && [ "$old" -ef "$old-orbstack" ]; then

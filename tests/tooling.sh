@@ -26,6 +26,9 @@ function project_mise() (
 function project_setup() {
   env -i HOME="$HOME" PATH="$PATH" MISE_OFFLINE=1 GIT_ALLOW_PROTOCOL=file "$repo/setup.sh" "$@"
 }
+function git_answers() {
+  printf '%s\n' '' '' '' 'New User' new@example.org work@example.org
+}
 
 # Use the deployed files and stub the external shell integrations.
 function check_shells() {
@@ -242,7 +245,7 @@ EOF
 
 # A failed Package Control download can be retried. No license prompt at bootstrap.
 touch fail-download
-if project_mise bootstrap --only task --yes > failed-download.log 2>&1; then
+if git_answers | project_mise bootstrap --only task --yes > failed-download.log 2>&1; then
   echo "Expected a failed download to stop installation" >&2
   exit 1
 fi
@@ -486,6 +489,53 @@ for root in personal 'public repos' work; do
   [[ "$(git -C "$HOME/git/$root/nested/project" config user.email)" == "${root%% *}@example.org" ]]
 done
 
+echo "Testing a shared Git name and a work email override"
+git config --file "$HOME/git/public repos/.gitconfig" user.name 'Public User'
+cp "$HOME/git/public repos/.gitconfig" "$tmp/public-original"
+git config --file "$HOME/git/work/.gitconfig" user.name 'Work User'
+git config --file "$HOME/git/work/.gitconfig" custom.keep yes
+git config --global --unset "includeIf.gitdir/i:$tmp/volume/work/.path"
+git config --global "includeIf.gitdir/i:$HOME/git/work/**.path" "$HOME/git/work/.gitconfig"
+git config --global "includeIf.gitdir/i:$tmp/other/.path" "$tmp/other/company.gitconfig"
+printf '%s\n' '' \~/git/'public repos' \~/git/work '' '' '' | project_setup --only task --yes
+[[ "$(git config --global user.name)" == Personal && "$(git config --global user.email)" == personal@example.org ]]
+cmp "$tmp/public-original" "$HOME/git/public repos/.gitconfig"
+[[ "$(git -C "$HOME/git/public repos/nested/project" config user.name)" == Personal ]]
+[[ "$(git -C "$HOME/git/public repos/nested/project" config user.email)" == personal@example.org ]]
+[[ "$(git -C "$HOME/git/work/nested/project" config user.name)" == Personal ]]
+[[ "$(git -C "$HOME/git/work/nested/project" config user.email)" == work@example.org ]]
+[[ "$(git config --global --get-regexp '^includeif\.' | wc -l)" -eq 2 ]]
+project_mise vars --json | jq -e --arg root "$tmp/volume" '
+  with_entries(select(.key | startswith("dotfiles_git_"))) == {
+    dotfiles_git_my_repos: ($root + "/personal"),
+    dotfiles_git_public_repos: ($root + "/public repos"),
+    dotfiles_git_work_repos: ($root + "/work")
+  }
+' >/dev/null
+
+echo "Testing repeat setup, cancellation, and explicit identity changes"
+git config --global user.email edited@example.org
+cp "$HOME/.gitconfig" "$tmp/configured"
+project_setup --only task --yes </dev/null
+project_setup git --dry-run </dev/null
+if printf '%s\n' '' '' '' 'Cancelled' | project_setup git > "$tmp/cancel.log" 2>&1; then exit 1; fi
+grep -Fq 'Git setup cancelled' "$tmp/cancel.log"
+cmp "$HOME/.gitconfig" "$tmp/configured"
+printf '%s\n' '' '' "$HOME/git/new work" 'New Name' '' new-work@example.org | project_setup git
+git init -q "$HOME/git/new work/project"
+[[ "$(git -C "$HOME/git/new work/project" config user.name)" == "New Name" ]]
+[[ "$(git -C "$HOME/git/public repos/nested/project" config user.name)" == "New Name" ]]
+[[ "$(git -C "$HOME/git/personal/nested/project" config user.name)" == "New Name" ]]
+[[ "$(git -C "$tmp/volume/new work/project" config user.email)" == new-work@example.org ]]
+[[ "$(git -C "$HOME/git/public repos/nested/project" config user.email)" == edited@example.org ]]
+[[ "$(git -C "$HOME/git/work/nested/project" config user.email)" == edited@example.org ]]
+[[ "$(git config --file "$HOME/git/work/.gitconfig" custom.keep)" == yes ]]
+[[ "$(git config --global "includeIf.gitdir/i:$tmp/other/.path")" == "$tmp/other/company.gitconfig" ]]
+[[ "$(git config --global alias.custom)" == log ]]
+[[ "$(project_mise vars dotfiles_git_work_repos)" == "$tmp/volume/new work" ]]
+project_setup --only task --yes </dev/null
+[[ "$(git config --global --get-regexp '^includeif\.' | wc -l)" -eq 2 ]]
+
 echo "Testing fresh setup from a local Git remote"
 export HOME="$tmp/fresh"
 mkdir -p "$HOME"
@@ -500,7 +550,7 @@ mv "$tmp/bin/mise" "$tmp/bin/available-mise"
 repo="$fresh" project_setup --dry-run > preview.log
 grep -Fq 'brew install mise' preview.log
 [[ ! -e log && ! -e "$tmp/bin/mise" ]]
-repo="$fresh" project_setup --only packages,dotfiles,tools,task,final-hook --yes
+git_answers | repo="$fresh" project_setup --only packages,dotfiles,tools,task,final-hook --yes
 diff -u - log <<EOF
 brew install mise
 brew bundle install --no-upgrade --file $fresh/Brewfile
@@ -510,9 +560,15 @@ EOF
 [[ ! -e "$fresh/.miserc.local.toml" ]]
 [[ -s "$package" && -s .gitconfig && ! -L .gitconfig ]]
 cmp "$settings/Preferences.sublime-settings" "$fresh/conf/sublime/Preferences.sublime-settings"
-git config --global user.name New
-git config --global user.email new@example.org
 [[ "$(git config user.email)" == new@example.org && "$(git config fetch.prune)" == true ]]
+[[ "$(git -C "$fresh" config user.name)" == 'New User' ]]
+[[ -d git/public && ! -e git/public/.gitconfig && -d git/mycompany ]]
+git init -q git/public/nested/project
+git init -q git/mycompany/project
+[[ "$(git -C git/public/nested/project config user.name)" == 'New User' ]]
+[[ "$(git -C git/public/nested/project config user.email)" == new@example.org ]]
+[[ "$(git -C git/mycompany/project config user.name)" == 'New User' ]]
+[[ "$(git -C git/mycompany/project config user.email)" == work@example.org ]]
 
 echo "Testing Zsh helpers without calling cloud services or Docker"
 env -i HOME="$HOME" PATH="$PATH" /bin/zsh -f <<'ZSH'
@@ -553,7 +609,7 @@ mkdir "$HOME"
 cd "$HOME"
 fresh="$HOME/git/personal/dotfiles"
 git clone -q "$repo" "$fresh"
-repo="$fresh" project_setup -E work --only packages,dotfiles,tools,task,final-hook --yes
+git_answers | repo="$fresh" project_setup -E work --only packages,dotfiles,tools,task,final-hook --yes
 [[ -L .config/dotfiles/work.sh && ! -e .config/mise/miserc.local.toml ]]
 [[ "$(cat "$fresh/.miserc.local.toml")" == 'env = ["work"]' ]]
 repo="$fresh"

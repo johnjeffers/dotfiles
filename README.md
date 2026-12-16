@@ -7,6 +7,7 @@ For Apple Silicon Macs. **Run [`./setup.sh`](setup.sh) for both setup and update
 | `dfsetup` | Install and update software, apply dotfiles and run the selected [options](#options) |
 | `dfsetup --dry-run` | Preview setup without applying changes |
 | `dfsetup --only packages,tools` | Update software only |
+| `dfsetup git` | Review or change your [Git name, emails and repository directories](#git) |
 
 With `desktop` selected, **a full run restarts Finder and the Dock**. Finish any Finder file transfers first.
 
@@ -20,7 +21,7 @@ cd ~/git/personal/dotfiles
 ./setup.sh
 ```
 
-The script installs mise through Homebrew if needed. Mise installs software, links the shell and SSH files, and configures Git defaults, Starship, Oh My Zsh, iTerm2, fonts and Sublime Text. First-time work setup saves `work` in this checkout's `.miserc.local.toml` and leaves any existing selection alone. Keep the checkout in place. Set your [Git identity](#git) and open a new terminal.
+The script installs mise through Homebrew if needed. Mise installs software, links the shell and SSH files, and configures Starship, Oh My Zsh, iTerm2, fonts and Sublime Text. Answer the [Git setup](#git) prompts during installation. First-time work setup saves `work` in this checkout's `.miserc.local.toml` and leaves any existing selection alone. Keep the checkout in place and open a new terminal.
 
 ## Existing Mac
 
@@ -32,7 +33,7 @@ In your existing checkout, save local edits, keep this terminal open and run `gi
 
 Open a new terminal to load `dfsetup`. Run it after changing profiles, pulling configuration changes or whenever you want to update software.
 
-- **Coming from the original setup modules** — The old minimal and base lists are now one [Brewfile](Brewfile). If you used `BREW_WORK=true`, select `work` below. Existing Git files stay in place. The old `.env` is ignored. Setup removes an empty `.first_run` and retires this checkout's old SSH link once its replacement exists.
+- **Coming from the original setup modules** — The old minimal and base lists are now one [Brewfile](Brewfile). If you used `BREW_WORK=true`, select `work` below. The old `.env` is ignored. Enter your existing repository directories at the [Git prompts](#git) to reuse your name and emails. Setup removes an empty `.first_run` and retires this checkout's old SSH link once its replacement exists.
 - **Coming from earlier mise configs** — Remove `base` and `home` from your selection. Install SuperDuper separately with `brew install --cask superduper` if needed. No packages are uninstalled by setup.
 - **Conflicts** — Inspect `./setup.sh dot status`. Move conflicting directories or unrelated symlinks aside. To replace a regular file such as `~/.zprofile` after reviewing it, run `./setup.sh dot apply --force ~/.zprofile` and retry setup. The [backup hook](conf/mise/backup.sh) saves differing regular files as hidden, timestamped siblings, including an existing Git config before its first edit. It checks all selected files even on a targeted apply. Use `./setup.sh --skip-dirty` to leave a modified Oh My Zsh checkout alone.
 
@@ -72,23 +73,19 @@ The following actions run only when explicitly requested. Changing the hostname 
 
 ## Git
 
-Mise adds one include to `~/.gitconfig` for [shared settings](conf/git/config). Keep names, email addresses and conditional includes in your own Git files. On a fresh Mac, substitute your details and provision your SSH key. Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`.
+On the first run, `./setup.sh` asks for the three repository directories, then **one name, one personal email and one work email**. Press Return to keep a suggested value from your Git files or type a replacement.
 
-```sh
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
+| Repositories | Suggested directory | Email |
+| --- | --- | --- |
+| Personal | `~/git/personal` | Personal (default) |
+| Public | `~/git/public` | Personal |
+| Work | `~/git/mycompany` | Work |
 
-For an optional public or work identity, use the directory containing those repositories. Resolve it first so the identity works through a symlinked `~/git` and on the underlying volume.
+[Git setup](conf/git/setup.sh) creates missing directories and writes your name and personal email to `~/.gitconfig`. Only the work directory gets a conditional include. Its `.gitconfig` overrides just the email, even when `~/git` is a symlink. This works independently of the `work` software option.
 
-```sh
-root=$(cd ~/git/mycompany && pwd -P) &&
-  git config --file "$root/.gitconfig" user.name "Your Name" &&
-  git config --file "$root/.gitconfig" user.email "you@company.example" &&
-  git config --global "includeIf.gitdir/i:$root/.path" "$root/.gitconfig"
-```
+Mise remembers only the three directories on this Mac. Routine updates skip the prompts. Use `dfsetup git` to change the settings or switch from separate public and work identities. Setup removes the matching public include and leaves the old public file in place. Check `git config user.email` inside a repository to verify the selection.
 
-Check `git config user.email` inside a repository to verify the selection.
+The [shared settings](conf/git/config) use SSH for GitHub and sign commits with `~/.ssh/id_ed25519.pub`. Provision the corresponding SSH key on a new Mac.
 
 ## What updates
 
