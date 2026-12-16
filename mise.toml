@@ -60,19 +60,12 @@ interactive = true
 run = "bash conf/git/setup.sh --edit"
 
 [tasks.bootstrap]
-description = "Configure Git identities, retire legacy links and install Package Control if missing"
+description = "Configure Git and install Package Control if missing"
 interactive = true
 shell = "sh -c"
 run = '''
 set -eu
 bash conf/git/setup.sh
-
-# Only retire this checkout's old SSH link after its replacement exists.
-old="$HOME/.ssh/config.local"
-if [ -L "$old" ] && [ "$old" -ef conf/ssh/config.work ] && [ "$old" -ef "$old-orbstack" ]; then
-  unlink "$old"
-fi
-if [ -f .first_run ] && [ ! -L .first_run ] && [ ! -s .first_run ]; then unlink .first_run; fi
 
 dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
 package="$dir/Package Control.sublime-package"

@@ -35,13 +35,13 @@ In your existing checkout, save local edits, keep this terminal open and run `gi
 
 Open a new terminal to load `dfsetup`. Run it after changing profiles, pulling configuration changes or whenever you want to update software.
 
-- **Coming from the original setup modules** — The old minimal and base lists are now one [Brewfile](Brewfile). If you used `BREW_WORK=true`, select `work` below. The old `.env` is ignored. Enter your existing repository directories at the [Git prompts](#git) to reuse your name and emails. Setup removes an empty `.first_run` and retires this checkout's old SSH link once its replacement exists.
-- **Coming from earlier mise configs** — Remove `base` and `home` from your selection. Install SuperDuper separately with `brew install --cask superduper` if needed. No packages are uninstalled by setup.
-- **Conflicts** — Inspect `./setup.sh dot status`. Move conflicting directories or unrelated symlinks aside. To replace a regular file such as `~/.zprofile` after reviewing it, run `./setup.sh dot apply --force ~/.zprofile` and retry setup. The [backup hook](conf/mise/backup.sh) saves differing regular files as hidden, timestamped siblings, including an existing Git config before its first edit. It checks all selected files even on a targeted apply. Use `./setup.sh --skip-dirty` to leave a modified Oh My Zsh checkout alone.
+### Conflicts
+
+Inspect `./setup.sh dot status`. Move conflicting directories or unrelated symlinks aside. To replace a regular file such as `~/.zprofile` after reviewing it, run `./setup.sh dot apply --force ~/.zprofile` and retry setup. The [backup hook](conf/mise/backup.sh) saves differing regular files as hidden, timestamped siblings, including an existing Git config before its first edit. It checks all selected files even on a targeted apply. Use `./setup.sh --skip-dirty` to leave a modified Oh My Zsh checkout alone.
 
 ## Options
 
-The default needs no local file. To add options, put one line in the checkout's Git-ignored `.miserc.local.toml`. For example, this Mac gets work tools and desktop preferences.
+The default setup needs no local file. To have `dfsetup` remember your options on this Mac, save them in `.miserc.local.toml` at the root of this checkout. Git ignores this file. For example, this selection enables work tools and desktop preferences.
 
 ```toml
 env = ["work", "desktop"]
@@ -85,7 +85,7 @@ On the first run, `./setup.sh` asks for the three repository directories, then *
 
 [Git setup](conf/git/setup.sh) creates missing directories and writes your name and personal email to `~/.gitconfig`. Only the work directory gets a conditional include. Its `.gitconfig` overrides just the email, even when `~/git` is a symlink. This works independently of the `work` software option.
 
-Mise remembers only the three directories on this Mac. Routine updates skip the prompts. Use `dfsetup git` to change the settings or switch from separate public and work identities. Setup removes the matching public include and leaves the old public file in place. Check `git config user.email` inside a repository to verify the selection.
+Mise remembers only the three directories on this Mac. Routine updates skip the prompts. Use `dfsetup git` to change the settings. Check `git config user.email` inside a repository to verify the selection.
 
 The [shared settings](conf/git/config) use SSH for GitHub and sign commits with `~/.ssh/id_ed25519.pub`. Provision the corresponding SSH key on a new Mac.
 

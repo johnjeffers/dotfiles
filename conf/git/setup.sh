@@ -33,10 +33,15 @@ function directory() {
   printf '%s\n' "$dir"
 }
 
+# Suggest the first value found in the given Git files.
 function ask_git() {
-  local current
-  current=$(git config --file "$2" --default '' --get "$3") || return 1
-  ask "$1" "$current"
+  local label=$1 key=$2 file current=''
+  shift 2
+  for file in "$@"; do
+    current=$(git config --file "$file" --default '' --get "$key") || return 1
+    if [[ -n "$current" ]]; then break; fi
+  done
+  ask "$label" "$current"
 }
 
 echo "Git setup will update your name and emails. Press Return to keep each default."
@@ -44,9 +49,10 @@ personal=$(directory Personal "${old_personal:-~/git/personal}")
 public=$(directory Public "${old_public:-~/git/public}")
 work=$(directory Work "${old_work:-~/git/mycompany}")
 
-name=$(ask_git "Full name" "$global" user.name)
-email=$(ask_git "Personal and public email" "$global" user.email)
-work_email=$(ask_git "Work email" "$work/.gitconfig" user.email)
+name=$(ask_git "Full name" user.name "$global")
+email=$(ask_git "Personal and public email" user.email "$global")
+# After a move, the new work directory has no email yet. Offer the previous one.
+work_email=$(ask_git "Work email" user.email "$work/.gitconfig" ${old_work:+"$old_work/.gitconfig"})
 
 # Match repositories on the underlying volume even when ~/git is a symlink.
 mkdir -p "$personal" "$public" "$work"
