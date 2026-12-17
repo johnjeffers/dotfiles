@@ -25,28 +25,28 @@ state = "enabled"
 [bootstrap.settings.macos]
 # Change individual fields so Finder keeps the rest of each view's settings.
 defaults_entries = [
-  { domain = "com.apple.finder", key = "DesktopViewSettings",
-    path = ["IconViewSettings", "showItemInfo"], value = true },
-  { domain = "com.apple.finder", key = "DesktopViewSettings",
-    path = ["IconViewSettings", "labelOnBottom"], value = false },
-  { domain = "com.apple.finder", key = "DesktopViewSettings",
-    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
-  { domain = "com.apple.finder", key = "DesktopViewSettings",
-    path = ["IconViewSettings", "gridSpacing"], value = 100.0 },
-  { domain = "com.apple.finder", key = "DesktopViewSettings",
-    path = ["IconViewSettings", "iconSize"], value = 64.0 },
-  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
-    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
-  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
-    path = ["IconViewSettings", "gridSpacing"], value = 60.0 },
-  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
-    path = ["IconViewSettings", "iconSize"], value = 64.0 },
-  { domain = "com.apple.finder", key = "StandardViewSettings",
-    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
-  { domain = "com.apple.finder", key = "StandardViewSettings",
-    path = ["IconViewSettings", "gridSpacing"], value = 60.0 },
-  { domain = "com.apple.finder", key = "StandardViewSettings",
-    path = ["IconViewSettings", "iconSize"], value = 64.0 },
+  { domain = "com.apple.finder", key = "DesktopViewSettings", path = [
+    "IconViewSettings", "showItemInfo"], value = true },
+  { domain = "com.apple.finder", key = "DesktopViewSettings", path = [
+    "IconViewSettings", "labelOnBottom"], value = false },
+  { domain = "com.apple.finder", key = "DesktopViewSettings", path = [
+    "IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "DesktopViewSettings", path = [
+    "IconViewSettings", "gridSpacing"], value = 100.0 },
+  { domain = "com.apple.finder", key = "DesktopViewSettings", path = [
+    "IconViewSettings", "iconSize"], value = 64.0 },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings", path = [
+    "IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings", path = [
+    "IconViewSettings", "gridSpacing"], value = 60.0 },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings", path = [
+    "IconViewSettings", "iconSize"], value = 64.0 },
+  { domain = "com.apple.finder", key = "StandardViewSettings", path = [
+    "IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "StandardViewSettings", path = [
+    "IconViewSettings", "gridSpacing"], value = 60.0 },
+  { domain = "com.apple.finder", key = "StandardViewSettings", path = [
+    "IconViewSettings", "iconSize"], value = 64.0 },
   # Always show Sound in the menu bar on Macs that store it per host.
   { domain = "com.apple.controlcenter", key = "Sound", host = "current", value = 18 },
 ]
