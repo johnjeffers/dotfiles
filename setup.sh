@@ -8,12 +8,14 @@ Usage
   ./setup.sh [command] [options]   From this checkout
   dfsetup [command] [options]      From anywhere after setup
 
-With no arguments, install or update software and apply dotfiles and profiles.
+With no arguments, install or update software, apply dotfiles and profiles,
+and enable the macOS firewall if it's off (requires administrator privileges).
 
 Commands
   git                    Review your Git name, emails and repository directories
   dot status             Check dotfiles for changes and conflicts
   dot apply              Apply dotfiles
+  firewall status        Check the macOS firewall
   hostname               Rename this Mac
   touch-id               Enable Touch ID for sudo
   dock:clear             Ask before removing all pinned apps from the Dock
@@ -29,7 +31,6 @@ Options
 Profiles (save your selection in .miserc.local.toml)
   work                   Add work tools, shell helpers and OrbStack SSH settings
   desktop                Apply macOS preferences and restart Finder and the Dock
-  firewall               Enable the macOS firewall with administrator privileges
 EOF
     exit 0 ;;
 esac

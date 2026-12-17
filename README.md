@@ -2,6 +2,8 @@
 
 Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup, use its alias **`dfsetup`** from any directory.
 
+Every full run enables the macOS firewall if it's off. This requires administrator privileges. Check its state with `dfsetup firewall status`.
+
 ## New Mac
 
 Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
@@ -44,7 +46,6 @@ env = ["work", "desktop"]
 
 - [work](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings.
 - [desktop](mise.desktop.toml) applies Dock, Finder, scrolling and menu bar preferences. Check with `dfsetup -E desktop macos defaults status`.
-- [firewall](mise.firewall.toml) enables the macOS firewall with administrator privileges. Check with `dfsetup -E firewall firewall status`.
 
 Removing an option leaves installed software and applied preferences in place. To unlink work files, remove `work`, run `dfsetup unapply work` and open a new terminal.
 

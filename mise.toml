@@ -17,6 +17,9 @@ pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(v
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
 
+[bootstrap.macos.firewall]
+state = "enabled"
+
 [bootstrap.settings.macos.defaults."com.googlecode.iterm2"]
 PrefsCustomFolder = "{{ config_root }}/conf/iterm"
 LoadPrefsFromCustomFolder = true
