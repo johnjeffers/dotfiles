@@ -55,7 +55,7 @@ Removing an option leaves installed software and applied preferences in place. T
 - Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
 - Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
 
-[Git](conf/git/config) uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. Check `git config user.email` inside any repository.
+Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`. Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. Check `git config user.email` inside any repository.
 
 ## Local files
 

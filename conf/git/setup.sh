@@ -64,6 +64,11 @@ if [[ "$work" -ef "$HOME" || "$personal/" == "$work_root/"* || "$public_root/" =
   exit 1
 fi
 
+# Keep new identity fields outside the [user] section managed by mise.
+if ! git config --file "$global" --get user.name >/dev/null ||
+   ! git config --file "$global" --get user.email >/dev/null; then
+  printf '\n[user]\n' >> "$global"
+fi
 git config --file "$global" --replace-all user.name "$name"
 git config --file "$global" --replace-all user.email "$email"
 git config --file "$work_root/.gitconfig" --replace-all user.email "$work_email"

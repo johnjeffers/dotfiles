@@ -30,11 +30,20 @@ LoadPrefsFromCustomFolder = true
 "~/.ssh/config" = { source = "conf/ssh/config", mode = "symlink" }
 "~/.config/starship.toml" = { source = "conf/starship/starship.toml", mode = "symlink" }
 
-# Shared defaults stay separate from each Mac's identities and conditional includes.
-"~/.config/dotfiles/gitconfig" = { source = "conf/git/config", mode = "symlink" }
+# Git identities and the work include live outside this block.
 "~/.gitconfig/dotfiles" = { block = '''
-[include]
-    path = ~/.config/dotfiles/gitconfig
+[user]
+    signingkey = ~/.ssh/id_ed25519.pub
+[gpg]
+    format = ssh
+[commit]
+    gpgsign = true
+[fetch]
+    prune = true
+[push]
+    autoSetupRemote = true
+[url "git@github.com:"]
+    insteadOf = https://github.com/
 ''' }
 
 "~/Library/Fonts/MonacoNerdFont-Regular.ttf" = { source = "fonts/MonacoNerdFont-Regular.ttf", mode = "copy" }
