@@ -32,4 +32,4 @@ fi
 alias c='clear'
 alias watch='watch '
 
-alias dfsetup='"$DOTFILES_ROOT/setup.sh"'
+alias dfsetup='/bin/sh "$DOTFILES_ROOT/setup.sh"'
