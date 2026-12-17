@@ -37,9 +37,7 @@ cd -P "$(dirname "$0")"
 unset MISE_ENV
 
 # On a new Mac, Homebrew may not be on PATH until the shell files are linked.
-if ! command -v brew >/dev/null; then
-  export PATH="/opt/homebrew/bin:$PATH"
-fi
+command -v brew >/dev/null || export PATH="/opt/homebrew/bin:$PATH"
 
 case " $* " in
   *" --dry-run "*|*" -n "*|*" --help "*|*" -h "*)
@@ -70,5 +68,4 @@ case "${1:-}" in
   dot) exec mise "$@" ;;
 esac
 
-export DOTFILES_UPGRADE=1
-exec mise bootstrap --upgrade "$@"
+DOTFILES_UPGRADE=1 exec mise bootstrap --upgrade "$@"

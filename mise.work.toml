@@ -9,12 +9,11 @@ fi
 '''
 
 [dotfiles]
-"~/.config/dotfiles/work.sh" = { source = "conf/shell/work.sh", mode = "symlink" }
-"~/.ssh/config.local-orbstack" = { source = "conf/ssh/config.work", mode = "symlink" }
+"~/.config/dotfiles/work.sh" = "conf/shell/work.sh"
+"~/.ssh/config.local-orbstack" = "conf/ssh/config.work"
 
 [dotfiles.work-tools]
 source = "conf/mise/tools.work.toml"
-mode = "symlink"
 variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/20-dotfiles-work.toml" },
 ]

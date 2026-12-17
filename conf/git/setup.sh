@@ -2,24 +2,32 @@
 set -euo pipefail
 
 global="$HOME/.gitconfig"
-old_personal=$(mise vars dotfiles_git_my_repos)
-old_public=$(mise vars dotfiles_git_public_repos)
-old_work=$(mise vars dotfiles_git_work_repos)
-if [[ ${1:-} != --edit && -n "$old_personal" && -n "$old_public" && -n "$old_work" ]]; then
+personal=$(mise vars dotfiles_git_my_repos)
+public=$(mise vars dotfiles_git_public_repos)
+work=$(mise vars dotfiles_git_work_repos)
+
+function value() {
+  git config --file "$1" --default "${3:-}" --get "$2"
+}
+
+# Saved paths can outlive either Git config.
+name=$(value "$global" user.name)
+email=$(value "$global" user.email)
+work_email=''
+if [[ -n "$work" ]]; then work_email=$(value "$work/.gitconfig" user.email); fi
+if [[ ${1:-} != --edit && -d "$personal" && -d "$public" && -d "$work" &&
+      -n "$name" && -n "$email" && -n "$work_email" ]] &&
+   git config --file "$global" --fixed-value --get "includeIf.gitdir/i:$work/.path" "$work/.gitconfig" >/dev/null; then
   exit 0
 fi
 
 function ask() {
-  local answer
-  while read -r -p "$1${2:+ [$2]}: " answer; do
+  local answer=''
+  until [[ -n "$answer" ]]; do
+    read -r -p "$1${2:+ [$2]}: " answer || { echo "Git setup cancelled." >&2; return 1; }
     answer=${answer:-$2}
-    if [[ -n "$answer" ]]; then
-      printf '%s\n' "$answer"
-      return
-    fi
   done
-  echo "Git setup cancelled." >&2
-  return 1
+  printf '%s\n' "$answer"
 }
 
 function directory() {
@@ -33,54 +41,37 @@ function directory() {
   printf '%s\n' "$dir"
 }
 
-# Suggest the first value found in the given Git files.
-function ask_git() {
-  local label=$1 key=$2 file current=''
-  shift 2
-  for file in "$@"; do
-    current=$(git config --file "$file" --default '' --get "$key") || return 1
-    if [[ -n "$current" ]]; then break; fi
-  done
-  ask "$label" "$current"
-}
-
 echo "Git setup will update your name and emails. Press Return to keep each default."
-personal=$(directory Personal "${old_personal:-~/git/personal}")
-public=$(directory Public "${old_public:-~/git/public}")
-work=$(directory Work "${old_work:-~/git/mycompany}")
-
-name=$(ask_git "Full name" user.name "$global")
-email=$(ask_git "Personal and public email" user.email "$global")
-# After a move, the new work directory has no email yet. Offer the previous one.
-work_email=$(ask_git "Work email" user.email "$work/.gitconfig" ${old_work:+"$old_work/.gitconfig"})
+old_work=$work
+personal=$(directory Personal "${personal:-~/git/personal}")
+public=$(directory Public "${public:-~/git/public}")
+work=$(directory Work "${work:-~/git/mycompany}")
+name=$(ask "Full name" "$name")
+email=$(ask "Personal and public email" "$email")
+# When moving, prefer an existing email at the destination.
+if [[ "$work" != "$old_work" ]]; then work_email=$(value "$work/.gitconfig" user.email "$work_email"); fi
+work_email=$(ask "Work email" "$work_email")
 
 # Match repositories on the underlying volume even when ~/git is a symlink.
 mkdir -p "$personal" "$public" "$work"
 personal=$(cd "$personal" && pwd -P)
-public_root=$(cd "$public" && pwd -P)
-work_root=$(cd "$work" && pwd -P)
-if [[ "$work" -ef "$HOME" || "$personal/" == "$work_root/"* || "$public_root/" == "$work_root/"* ]]; then
+public=$(cd "$public" && pwd -P)
+work=$(cd "$work" && pwd -P)
+if [[ "$work" -ef "$HOME" || "$personal/" == "$work/"* || "$public/" == "$work/"* ]]; then
   echo "Choose a work directory that doesn't contain personal or public repositories." >&2
   exit 1
 fi
 
-# Keep new identity fields outside the [user] section managed by mise.
-if ! git config --file "$global" --get user.name >/dev/null ||
-   ! git config --file "$global" --get user.email >/dev/null; then
-  printf '\n[user]\n' >> "$global"
-fi
 git config --file "$global" --replace-all user.name "$name"
 git config --file "$global" --replace-all user.email "$email"
-git config --file "$work_root/.gitconfig" --replace-all user.email "$work_email"
-git config --file "$work_root/.gitconfig" --unset-all user.name || [[ $? == 5 ]]
+git config --file "$work/.gitconfig" --replace-all user.email "$work_email"
+git config --file "$work/.gitconfig" --unset-all user.name || [[ $? == 5 ]]
 
-# Retire matching public/work includes. Git returns 5 when the key is absent.
-for dir in "${old_public:-$public}" "${old_work:-$work}" "$public_root" "$work_root"; do
-  for suffix in / '/**'; do
-    git config --file "$global" --fixed-value --unset-all \
-      "includeIf.gitdir/i:$dir$suffix.path" "$dir/.gitconfig" || [[ $? == 5 ]]
-  done
+# Put our include after the default email. Leave unrelated includes alone.
+for dir in "$old_work" "$work"; do
+  [[ -n "$dir" ]] || continue
+  git config --file "$global" --fixed-value --unset-all "includeIf.gitdir/i:$dir/.path" "$dir/.gitconfig" || [[ $? == 5 ]]
 done
-git config --file "$global" --add "includeIf.gitdir/i:$work_root/.path" "$work_root/.gitconfig"
+git config --file "$global" --add "includeIf.gitdir/i:$work/.path" "$work/.gitconfig"
 
-mise vars dotfiles_git_my_repos="$personal" dotfiles_git_public_repos="$public_root" dotfiles_git_work_repos="$work_root"
+mise vars dotfiles_git_my_repos="$personal" dotfiles_git_public_repos="$public" dotfiles_git_work_repos="$work"

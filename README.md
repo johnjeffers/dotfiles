@@ -8,7 +8,7 @@ Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These c
 
 Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
 
-On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work profile](#work-profile) unless `.miserc.local.toml` already exists.
+On a work Mac, use `./setup.sh -E work` for the last command to include the [work profile](#work-profile).
 
 ```sh
 git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
@@ -38,22 +38,18 @@ Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formul
 
 ## Work profile
 
-The optional [work profile](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. To enable it on an existing Mac, save this line in the repo's Git-ignored `.miserc.local.toml` and run `dfsetup`.
+Run **`dfsetup -E work`** once to add [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. Setup saves the selection in this checkout’s Git-ignored `.miserc.local.toml`. If that file already exists, add `"work"` to its `env` list yourself to keep the selection.
 
-```toml
-env = ["work"]
-```
-
-To unlink work files, remove `work` from the list, run `dfsetup unapply work` and open a new terminal. Installed software stays in place.
+To unlink work files, remove `"work"` from that list, run `dfsetup unapply work` and open a new terminal. Installed software stays in place.
 
 ## Git
 
-[Git setup](conf/git/setup.sh) asks once for your repository directories, name and two emails. Press Return to accept a suggestion.
+[Git setup](conf/git/setup.sh) asks for your repository directories, name and two emails on first use or if your Git configuration is incomplete. Press Return to keep a suggestion. Run `dfsetup git` to change these values.
 
 - Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
 - Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
 
-Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`. Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. Check `git config user.email` inside any repository.
+Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`. Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. The work email lives in the work directory’s `.gitconfig`. Check `git config user.email` inside any repository.
 
 ## Local files
 
