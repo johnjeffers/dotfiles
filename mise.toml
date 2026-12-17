@@ -13,12 +13,79 @@ pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }
 post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula; fi'
 # Hooks run outside the task environment. Pass the selected profiles to the status check.
 pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(value=[]) | join(sep=",") | quote }} bash conf/mise/backup.sh'
+pre-defaults = 'cd {{ config_root | quote }} && exec bash conf/mise/defaults.sh before'
+post-defaults = 'cd {{ config_root | quote }} && exec bash conf/mise/defaults.sh after'
 
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
 
 [bootstrap.macos.firewall]
 state = "enabled"
+
+[bootstrap.settings.macos]
+# Change individual fields so Finder keeps the rest of each view's settings.
+defaults_entries = [
+  { domain = "com.apple.finder", key = "DesktopViewSettings",
+    path = ["IconViewSettings", "showItemInfo"], value = true },
+  { domain = "com.apple.finder", key = "DesktopViewSettings",
+    path = ["IconViewSettings", "labelOnBottom"], value = false },
+  { domain = "com.apple.finder", key = "DesktopViewSettings",
+    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "DesktopViewSettings",
+    path = ["IconViewSettings", "gridSpacing"], value = 100.0 },
+  { domain = "com.apple.finder", key = "DesktopViewSettings",
+    path = ["IconViewSettings", "iconSize"], value = 64.0 },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
+    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
+    path = ["IconViewSettings", "gridSpacing"], value = 60.0 },
+  { domain = "com.apple.finder", key = "FK_StandardViewSettings",
+    path = ["IconViewSettings", "iconSize"], value = 64.0 },
+  { domain = "com.apple.finder", key = "StandardViewSettings",
+    path = ["IconViewSettings", "arrangeBy"], value = "grid" },
+  { domain = "com.apple.finder", key = "StandardViewSettings",
+    path = ["IconViewSettings", "gridSpacing"], value = 60.0 },
+  { domain = "com.apple.finder", key = "StandardViewSettings",
+    path = ["IconViewSettings", "iconSize"], value = 64.0 },
+  # Always show Sound in the menu bar on Macs that store it per host.
+  { domain = "com.apple.controlcenter", key = "Sound", host = "current", value = 18 },
+]
+
+[bootstrap.settings.macos.dock]
+orientation = "left"
+show_recents = false
+tilesize = 40
+
+[bootstrap.settings.macos.finder]
+show_pathbar = true
+
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+"com.apple.swipescrolldirection" = false
+NSTableViewDefaultSizeMode = 1
+
+[bootstrap.settings.macos.defaults."com.apple.controlcenter"]
+"NSStatusItem Visible Sound" = true
+
+[bootstrap.settings.macos.defaults."com.apple.loginwindow"]
+TALLogoutSavesState = false
+LoginwindowLaunchesRelaunchApps = false
+
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
+DSDontWriteNetworkStores = true
+DSDontWriteUSBStores = true
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+ShowExternalHardDrivesOnDesktop = true
+ShowHardDrivesOnDesktop = true
+ShowMountedServersOnDesktop = true
+ShowRemovableMediaOnDesktop = true
+ShowRecentTags = false
+WarnOnEmptyTrash = false
+_FXSortFoldersFirst = true
+# Open new windows in the home folder and search the current folder.
+NewWindowTarget = "PfLo"
+NewWindowTargetPath = "file://{{ env.HOME }}"
+FXDefaultSearchScope = "SCcf"
 
 [bootstrap.settings.macos.defaults."com.googlecode.iterm2"]
 PrefsCustomFolder = "{{ config_root }}/conf/iterm"
@@ -72,51 +139,12 @@ interactive = true
 run = "bash conf/git/setup.sh --edit"
 
 [tasks.bootstrap]
-description = "Configure Git and install Package Control if missing"
+description = "Configure Git, enable Touch ID for sudo and install Package Control if missing"
 interactive = true
 shell = "sh -c"
-run = '''
-set -eu
-bash conf/git/setup.sh
-
-dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
-package="$dir/Package Control.sublime-package"
-if [ -s "$package" ]; then exit 0; fi
-
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.package-control.XXXXXX")
-trap 'rm -f "$tmp"' EXIT
-curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
-test -s "$tmp"
-mv "$tmp" "$package"
-'''
-
-[tasks."dock:clear"]
-description = "Remove all pinned applications from the Dock"
-confirm = { message = "Remove all pinned applications from the Dock?", default = "no" }
 run = [
-  "defaults write com.apple.dock persistent-apps -array",
-  "killall Dock || true",
-]
-
-[tasks.hostname]
-description = "Set the computer name, hostname and Bonjour name"
-interactive = true
-shell = "bash -c"
-run = '''
-set -eu
-read -r -p "New name (press Return to keep $(hostname -s)): " name
-[[ -n "$name" ]] || exit 0
-sudo scutil --set ComputerName "$name"
-sudo scutil --set HostName "$name.local"
-sudo scutil --set LocalHostName "$name"
-'''
-
-[tasks.touch-id]
-description = "Enable Touch ID for sudo without replacing local PAM rules"
-interactive = true
-shell = "sh -c"
-run = '''
+  "bash conf/git/setup.sh",
+  '''
 set -eu
 file=/etc/pam.d/sudo_local
 if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
@@ -136,4 +164,46 @@ fi
   if [ -s "$file" ]; then echo; fi
   echo 'auth sufficient pam_tid.so'
 } | sudo tee -a "$file" >/dev/null
+''',
+  '''
+set -eu
+dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
+package="$dir/Package Control.sublime-package"
+if [ -s "$package" ]; then exit 0; fi
+
+mkdir -p "$dir"
+tmp=$(mktemp "$dir/.package-control.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
+test -s "$tmp"
+mv "$tmp" "$package"
+''',
+]
+
+[tasks."dock:clear"]
+description = "Remove all pinned applications from the Dock"
+confirm = { message = "Remove all pinned applications from the Dock?", default = "no" }
+shell = "sh -c"
+run = '''
+set -e
+# For an array, plutil's raw output is the number of entries.
+if [ "$(defaults export com.apple.dock - | plutil -extract persistent-apps raw -o - -)" = 0 ]; then
+  echo "No pinned apps to remove."
+  exit 0
+fi
+defaults write com.apple.dock persistent-apps -array
+killall Dock || true
+'''
+
+[tasks.hostname]
+description = "Set the computer name, hostname and Bonjour name"
+interactive = true
+shell = "bash -c"
+run = '''
+set -eu
+read -r -p "New name (press Return to keep $(hostname -s)): " name
+[[ -n "$name" ]] || exit 0
+sudo scutil --set ComputerName "$name"
+sudo scutil --set HostName "$name.local"
+sudo scutil --set LocalHostName "$name"
 '''

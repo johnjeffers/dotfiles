@@ -2,13 +2,13 @@
 
 Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup, use its alias **`dfsetup`** from any directory.
 
-Every full run enables the macOS firewall if it's off. This requires administrator privileges. Check its state with `dfsetup firewall status`.
+Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These changes require administrator privileges. Check the firewall with `dfsetup firewall status`.
 
 ## New Mac
 
 Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
 
-On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work option](#options) unless `.miserc.local.toml` already exists.
+On a work Mac, replace the last command with `./setup.sh -E work`. This saves the [work profile](#work-profile) unless `.miserc.local.toml` already exists.
 
 ```sh
 git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
@@ -20,34 +20,31 @@ cd ~/git/personal/dotfiles
 
 ## Existing Mac
 
-Run **`dfsetup`** to update software and reapply your settings. With `desktop` enabled, **Finder and the Dock restart** on every full run. Finish Finder transfers first.
+Run **`dfsetup`** to update software and reapply your settings. Every full run includes [macOS preferences](mise.toml) for the Dock, Finder, scrolling and menu bar. Finder and the Dock each restart only when their own preferences change.
 
 To pick up changes to this repo, save local edits and run `git pull --ff-only && ./setup.sh` inside the checkout.
 
 | Command | What it does |
 | --- | --- |
-| `dfsetup --help` | List commands, options and profiles |
+| `dfsetup --help` | List commands and options |
 | `dfsetup --dry-run` | Preview changes |
 | `dfsetup --only packages,tools` | Update software only |
+| `dfsetup macos defaults status` | Check macOS preferences |
 | `dfsetup git` | Change your name, emails or repository directories |
 | `dfsetup hostname` | Rename the Mac |
-| `dfsetup touch-id` | Enable Touch ID for `sudo` |
-| `dfsetup dock:clear` | Ask before removing **all pinned apps** and restarting the Dock |
+| `dfsetup dock:clear` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
 Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
 
-## Options
+## Work profile
 
-The default setup needs no local file. To remember options on this Mac, create `.miserc.local.toml` in the repo root and run `dfsetup`. Git ignores this file.
+The optional [work profile](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. To enable it on an existing Mac, save this line in the repo's Git-ignored `.miserc.local.toml` and run `dfsetup`.
 
 ```toml
-env = ["work", "desktop"]
+env = ["work"]
 ```
 
-- [work](mise.work.toml) adds [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings.
-- [desktop](mise.desktop.toml) applies Dock, Finder, scrolling and menu bar preferences. Check with `dfsetup -E desktop macos defaults status`.
-
-Removing an option leaves installed software and applied preferences in place. To unlink work files, remove `work`, run `dfsetup unapply work` and open a new terminal.
+To unlink work files, remove `work` from the list, run `dfsetup unapply work` and open a new terminal. Installed software stays in place.
 
 ## Git
 
