@@ -1,0 +1,42 @@
+#!/bin/sh
+#MISE description="Configure Git, enable Touch ID for sudo and install Package Control if missing"
+#MISE interactive=true
+set -eu
+
+enable_touch_id() {
+  file=/etc/pam.d/sudo_local
+  if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
+    echo "Refusing to modify $file. Expected a regular file." >&2
+    exit 1
+  fi
+  if [ -s "$file" ]; then
+    if grep -Eq '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so([[:space:]]|$)' "$file"; then
+      echo "Touch ID is already configured for sudo."
+      return 0
+    elif [ "$?" -ne 1 ]; then
+      exit 1
+    fi
+  fi
+  # Start a new line even when the last local rule has no trailing newline.
+  {
+    if [ -s "$file" ]; then echo; fi
+    echo 'auth sufficient pam_tid.so'
+  } | sudo tee -a "$file" >/dev/null
+}
+
+install_package_control() {
+  dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
+  package="$dir/Package Control.sublime-package"
+  if [ -s "$package" ]; then return 0; fi
+
+  mkdir -p "$dir"
+  tmp=$(mktemp "$dir/.package-control.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
+  test -s "$tmp"
+  mv "$tmp" "$package"
+}
+
+bash conf/git/setup.sh
+enable_touch_id
+install_package_control

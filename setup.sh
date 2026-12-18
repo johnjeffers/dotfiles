@@ -10,12 +10,12 @@ Usage
 
 Full setup updates software, dotfiles and macOS preferences. It enables the
 firewall and Touch ID for sudo if needed (requires administrator privileges).
-Finder and the Dock each restart only when their own settings change.
 
 Commands
   git                    Review your Git name, emails and repository directories
   dot status             Check dotfiles for changes and conflicts
   dot apply              Apply dotfiles
+  packages status        Check the configured Homebrew formulae and casks
   macos defaults status  Check macOS preferences
   firewall status        Check the macOS firewall
   hostname               Rename this Mac
@@ -26,7 +26,6 @@ Options
   -h, --help             Show this help
   -n, --dry-run          Preview changes
   --only packages,tools  Update software only
-  --skip-dirty           Leave modified repositories alone
   -E work                Add work tools, shell helpers and OrbStack SSH settings
 EOF
     exit 0 ;;

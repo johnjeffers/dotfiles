@@ -1,5 +1,15 @@
+[bootstrap.packages]
+"brew:act" = "latest"
+"brew:awscli" = "latest"
+"brew:gh" = "latest"
+"brew:hey" = "latest"
+"brew:httpie" = "latest"
+"brew:kubectx" = "latest"
+"brew:libpq" = "latest"
+
+"brew-cask:orbstack" = "latest"
+
 [bootstrap.hooks]
-pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile.work'
 # Remember first-time work setup in this checkout. --save-env would affect every project.
 final = '''
 cd {{ config_root | quote }}

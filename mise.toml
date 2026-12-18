@@ -7,17 +7,41 @@ dotfiles_git_my_repos = { default = "" }
 dotfiles_git_public_repos = { default = "" }
 dotfiles_git_work_repos = { default = "" }
 
-[bootstrap.hooks]
-pre-packages = 'brew bundle install --no-upgrade --file {{ config_root | quote }}/Brewfile'
-# setup.sh upgrades formulae outside the Brewfiles too.
-post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula; fi'
-# Hooks run outside the task environment. Pass the selected profiles to the status check.
-pre-dotfiles = 'cd {{ config_root | quote }} && MISE_ENV={{ mise_env | default(value=[]) | join(sep=",") | quote }} bash conf/mise/backup.sh'
-pre-defaults = 'cd {{ config_root | quote }} && exec bash conf/mise/defaults.sh before'
-post-defaults = 'cd {{ config_root | quote }} && exec bash conf/mise/defaults.sh after'
+[bootstrap.packages]
+"brew:bash" = "latest"
+"brew:fzf" = "latest"
+"brew:git" = "latest"
+"brew:jq" = "latest"
+"brew:mise" = "latest"
+"brew:python@3.15" = "latest"
+"brew:ripgrep" = "latest"
+"brew:shellcheck" = "latest"
+"brew:starship" = "latest"
+"brew:telnet" = "latest"
+"brew:watch" = "latest"
+"brew:wget" = "latest"
+"brew:zsh-autosuggestions" = "latest"
+"brew:zsh-syntax-highlighting" = "latest"
 
-[bootstrap.repos]
-"~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
+"brew-cask:1password" = "latest"
+"brew-cask:beyond-compare" = "latest"
+"brew-cask:firefox" = "latest"
+"brew-cask:iterm2" = "latest"
+"brew-cask:logi-options+" = "latest"
+"brew-cask:signal" = "latest"
+"brew-cask:sublime-merge" = "latest"
+"brew-cask:sublime-text" = "latest"
+"brew-cask:zoom" = "latest"
+
+# Leave casks under Homebrew management so dfsetup skips GUI app upgrades.
+[bootstrap.brew]
+homebrew_metadata = true
+
+[bootstrap.hooks]
+# Also upgrade formulae installed outside this configuration.
+post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula; fi'
+# Install once. Oh My Zsh manages its own updates.
+pre-repos = 'test -d "$HOME/.oh-my-zsh" || git clone https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"'
 
 [bootstrap.macos.firewall]
 state = "enabled"
@@ -58,6 +82,7 @@ tilesize = 40
 
 [bootstrap.settings.macos.finder]
 show_pathbar = true
+sort_folders_first = true
 
 [bootstrap.settings.macos.defaults.NSGlobalDomain]
 "com.apple.swipescrolldirection" = false
@@ -81,7 +106,6 @@ ShowMountedServersOnDesktop = true
 ShowRemovableMediaOnDesktop = true
 ShowRecentTags = false
 WarnOnEmptyTrash = false
-_FXSortFoldersFirst = true
 # Open new windows in the home folder and search the current folder.
 NewWindowTarget = "PfLo"
 NewWindowTargetPath = "file://{{ env.HOME }}"
@@ -108,14 +132,10 @@ url."git@github.com:".insteadOf = "https://github.com/"
 "~/.ssh/config" = "conf/ssh/config"
 "~/.config/starship.toml" = "conf/starship/starship.toml"
 
-"~/Library/Fonts/MonacoNerdFont-Regular.ttf" = { source = "fonts/MonacoNerdFont-Regular.ttf", mode = "copy" }
-"~/Library/Fonts/MonacoNerdFontMono-Regular.ttf" = { source = "fonts/MonacoNerdFontMono-Regular.ttf", mode = "copy" }
+"~/Library/Fonts/*.ttf" = { source = "fonts/*.ttf", mode = "copy" }
 
 # Seed missing files only. Sublime and Package Control own subsequent edits.
-"~/Library/Application Support/Sublime Text/Packages/User/Package Control.sublime-settings" = { source = "conf/sublime/Package Control.sublime-settings", mode = "copy", create_if_missing = true }
-"~/Library/Application Support/Sublime Text/Packages/User/Preferences.sublime-settings" = { source = "conf/sublime/Preferences.sublime-settings", mode = "copy", create_if_missing = true }
-"~/Library/Application Support/Sublime Text/Packages/User/SublimeLinter.sublime-settings" = { source = "conf/sublime/SublimeLinter.sublime-settings", mode = "copy", create_if_missing = true }
-"~/Library/Application Support/Sublime Text/Packages/User/Terminal.sublime-settings" = { source = "conf/sublime/Terminal.sublime-settings", mode = "copy", create_if_missing = true }
+"~/Library/Application Support/Sublime Text/Packages/User/*.sublime-settings" = { source = "conf/sublime/*.sublime-settings", mode = "copy", create_if_missing = true }
 
 # Follow MISE_CONFIG_DIR and XDG_CONFIG_HOME without owning config.toml.
 [dotfiles.shared-tools]
@@ -128,48 +148,6 @@ variants = [
 description = "Review Git name, emails and repository directories"
 interactive = true
 run = "bash conf/git/setup.sh --edit"
-
-[tasks.bootstrap]
-description = "Configure Git, enable Touch ID for sudo and install Package Control if missing"
-interactive = true
-shell = "sh -c"
-run = [
-  "bash conf/git/setup.sh",
-  '''
-set -eu
-file=/etc/pam.d/sudo_local
-if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
-  echo "Refusing to modify $file. Expected a regular file." >&2
-  exit 1
-fi
-if [ -s "$file" ]; then
-  if grep -Eq '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so([[:space:]]|$)' "$file"; then
-    echo "Touch ID is already configured for sudo."
-    exit 0
-  elif [ "$?" -ne 1 ]; then
-    exit 1
-  fi
-fi
-# Start a new line even when the last local rule has no trailing newline.
-{
-  if [ -s "$file" ]; then echo; fi
-  echo 'auth sufficient pam_tid.so'
-} | sudo tee -a "$file" >/dev/null
-''',
-  '''
-set -eu
-dir="$HOME/Library/Application Support/Sublime Text/Installed Packages"
-package="$dir/Package Control.sublime-package"
-if [ -s "$package" ]; then exit 0; fi
-
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.package-control.XXXXXX")
-trap 'rm -f "$tmp"' EXIT
-curl -fsSL -o "$tmp" https://packagecontrol.io/Package%20Control.sublime-package
-test -s "$tmp"
-mv "$tmp" "$package"
-''',
-]
 
 [tasks."dock:clear"]
 description = "Remove all pinned applications from the Dock"

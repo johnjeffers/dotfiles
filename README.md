@@ -20,7 +20,7 @@ cd ~/git/personal/dotfiles
 
 ## Existing Mac
 
-Run **`dfsetup`** to update software and reapply your settings. Every full run includes [macOS preferences](mise.toml) for the Dock, Finder, scrolling and menu bar. Finder and the Dock each restart only when their own preferences change.
+Run **`dfsetup`** to update software and reapply your settings. Every full run includes [macOS preferences](mise.toml) for the Dock, Finder, scrolling and menu bar.
 
 To pick up changes to this repo, save local edits and run `git pull --ff-only && ./setup.sh` inside the checkout.
 
@@ -29,16 +29,17 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 | `dfsetup --help` | List commands and options |
 | `dfsetup --dry-run` | Preview changes |
 | `dfsetup --only packages,tools` | Update software only |
+| `dfsetup packages status` | Check the configured Homebrew formulae and casks |
 | `dfsetup macos defaults status` | Check macOS preferences |
 | `dfsetup git` | Change your name, emails or repository directories |
 | `dfsetup hostname` | Rename the Mac |
 | `dfsetup dock:clear` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
-Setup installs missing [Brewfile](Brewfile) entries and upgrades Homebrew formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
+Setup installs missing [Homebrew packages](mise.toml) and upgrades all installed formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
 
 ## Work profile
 
-Run **`dfsetup -E work`** once to add [software](Brewfile.work), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. Setup saves the selection in this checkout’s Git-ignored `.miserc.local.toml`. If that file already exists, add `"work"` to its `env` list yourself to keep the selection.
+Run **`dfsetup -E work`** once to add [Homebrew packages](mise.work.toml), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. Setup saves the selection in this checkout’s Git-ignored `.miserc.local.toml`. If that file already exists, add `"work"` to its `env` list yourself to keep the selection.
 
 To unlink work files, remove `"work"` from that list, run `dfsetup unapply work` and open a new terminal. Installed software stays in place.
 
@@ -49,11 +50,13 @@ To unlink work files, remove `"work"` from that list, run `dfsetup unapply work`
 - Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
 - Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
 
-Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`. Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. The work email lives in the work directory’s `.gitconfig`. Check `git config user.email` inside any repository.
+Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`.
+
+Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. The work email lives in the work directory’s `.gitconfig`. Check `git config user.email` inside any repository.
 
 ## Local files
 
 - **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`.
-- **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`. Setup [backs up](conf/mise/backup.sh) differing files beside the originals.
-- **Oh My Zsh** — Run `dfsetup --skip-dirty` to leave a modified checkout alone.
+- **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`.
+- **Oh My Zsh** — Setup installs it if missing. Oh My Zsh handles its own updates.
 - **Sublime Text** — Setup copies [defaults](conf/sublime) only for missing files. To restore one, quit Sublime Text, move the file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.
