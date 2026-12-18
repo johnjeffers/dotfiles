@@ -1,11 +1,18 @@
 [bootstrap.packages]
 "brew:act" = "latest"
+"brew:ansible" = "latest"
+"brew:argocd" = "latest"
 "brew:awscli" = "latest"
+"brew:duckdb" = "latest"
 "brew:gh" = "latest"
+"brew:gnupg" = "latest"
 "brew:hey" = "latest"
 "brew:httpie" = "latest"
+"brew:kind" = "latest"
 "brew:kubectx" = "latest"
 "brew:libpq" = "latest"
+"brew:sshpass" = "latest"
+"brew:uv" = "latest"
 
 "brew-cask:orbstack" = "latest"
 

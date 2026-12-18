@@ -2,7 +2,7 @@
 
 Set up or update an Apple Silicon Mac with [`./setup.sh`](setup.sh). After setup, use its alias **`dfsetup`** from any directory.
 
-Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These changes require administrator privileges. Check the firewall with `dfsetup firewall status`.
+Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These changes require administrator privileges.
 
 ## New Mac
 
@@ -27,15 +27,27 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 | Command | What it does |
 | --- | --- |
 | `dfsetup --help` | List commands and options |
-| `dfsetup --dry-run` | Preview changes |
+| `dfsetup --dry-run` | Preview a full run, including tool upgrades, dotfiles and macOS preferences |
 | `dfsetup --only packages,tools` | Update software only |
-| `dfsetup packages status` | Check the configured Homebrew formulae and casks |
-| `dfsetup macos defaults status` | Check macOS preferences |
 | `dfsetup git` | Change your name, emails or repository directories |
 | `dfsetup hostname` | Rename the Mac |
 | `dfsetup dock:clear` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
 Setup installs missing [Homebrew packages](mise.toml) and upgrades all installed formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
+
+### Inspect setup
+
+| Command | What it does |
+| --- | --- |
+| `dfsetup status` | Check packages, tools, dotfiles, macOS preferences and the firewall |
+| `dfsetup status --missing` | Show the same report and exit with code `1` if any checked item differs |
+| `dfsetup status --last-applied` | Show the last successful bootstrap run without checking current state |
+| `dfsetup plan` | Preview package installs, firewall changes and hooks |
+| `dfsetup settings status git` | Check shared Git settings separately from `dfsetup status` |
+| `dfsetup packages status` | Check the configured Homebrew formulae and casks |
+| `dfsetup dot status` | Check dotfiles for changes and conflicts |
+| `dfsetup macos defaults status` | Check macOS preferences |
+| `dfsetup firewall status` | Check the macOS firewall |
 
 ## Work profile
 

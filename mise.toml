@@ -9,7 +9,9 @@ dotfiles_git_work_repos = { default = "" }
 
 [bootstrap.packages]
 "brew:bash" = "latest"
+"brew:curl" = "latest"
 "brew:fzf" = "latest"
+"brew:gettext" = "latest"
 "brew:git" = "latest"
 "brew:jq" = "latest"
 "brew:mise" = "latest"
@@ -18,6 +20,7 @@ dotfiles_git_work_repos = { default = "" }
 "brew:shellcheck" = "latest"
 "brew:starship" = "latest"
 "brew:telnet" = "latest"
+"brew:unzip" = "latest"
 "brew:watch" = "latest"
 "brew:wget" = "latest"
 "brew:zsh-autosuggestions" = "latest"

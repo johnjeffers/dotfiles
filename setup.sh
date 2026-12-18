@@ -11,20 +11,27 @@ Usage
 Full setup updates software, dotfiles and macOS preferences. It enables the
 firewall and Touch ID for sudo if needed (requires administrator privileges).
 
-Commands
-  git                    Review your Git name, emails and repository directories
-  dot status             Check dotfiles for changes and conflicts
-  dot apply              Apply dotfiles
+Inspect setup
+  status                 Compare this Mac with the setup configuration
+  status --missing       Show status and exit 1 if any checked item differs
+  status --last-applied  Show the last successful bootstrap run
+  plan                   Preview package installs, firewall changes and hooks
+  settings status git    Check shared Git settings separately from status
   packages status        Check the configured Homebrew formulae and casks
+  dot status             Check dotfiles for changes and conflicts
   macos defaults status  Check macOS preferences
   firewall status        Check the macOS firewall
+
+Commands
+  git                    Review your Git name, emails and repository directories
+  dot apply              Apply dotfiles
   hostname               Rename this Mac
   dock:clear             Ask before removing all pinned apps from the Dock
   unapply work           Remove work links after deselecting the work profile
 
 Options
   -h, --help             Show this help
-  -n, --dry-run          Preview changes
+  -n, --dry-run          Preview the full setup, including dotfiles and tools
   --only packages,tools  Update software only
   -E work                Add work tools, shell helpers and OrbStack SSH settings
 EOF
