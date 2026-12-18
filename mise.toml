@@ -41,8 +41,9 @@ dotfiles_git_work_repos = { default = "" }
 homebrew_metadata = true
 
 [bootstrap.hooks]
-# Also upgrade formulae installed outside this configuration.
-post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula; fi'
+# Homebrew upgrades all formulae once. Keep mise tool upgrades separate.
+post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula --no-ask; fi'
+post-tools = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then mise upgrade; fi'
 # Install once. Oh My Zsh manages its own updates.
 pre-repos = 'test -d "$HOME/.oh-my-zsh" || git clone https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"'
 

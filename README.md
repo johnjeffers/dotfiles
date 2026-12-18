@@ -27,13 +27,13 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 | Command | What it does |
 | --- | --- |
 | `dfsetup --help` | List commands and options |
-| `dfsetup --dry-run` | Preview a full run, including tool upgrades, dotfiles and macOS preferences |
+| `dfsetup --dry-run` | Preview setup, including the commands that run software upgrades |
 | `dfsetup --only packages,tools` | Update software only |
 | `dfsetup git` | Change your name, emails or repository directories |
 | `dfsetup hostname` | Rename the Mac |
 | `dfsetup dock:clear` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
-Setup installs missing [Homebrew packages](mise.toml) and upgrades all installed formulae and [mise tools](conf/mise/tools.toml). Use each app's updater for GUI apps.
+Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](conf/mise/tools.toml). Homebrew upgrades all installed formulae without asking for confirmation. Use each app's updater for GUI apps.
 
 ### Inspect setup
 

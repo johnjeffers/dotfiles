@@ -72,6 +72,8 @@ case "${1:-}" in
     shift
     exec mise run "$@" "$task" ;;
   dot) exec mise "$@" ;;
+  packages)
+    case "${2:-}" in upgrade|up) exec mise bootstrap "$@" --yes ;; esac ;;
 esac
 
-DOTFILES_UPGRADE=1 exec mise bootstrap --upgrade "$@"
+DOTFILES_UPGRADE=1 exec mise bootstrap "$@"
