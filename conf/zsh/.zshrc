@@ -9,8 +9,8 @@ ZSH_THEME=""
 export ZSH_DISABLE_COMPFIX=true
 export ZSH="$HOME/.oh-my-zsh"
 export ZSH_COMPDUMP="$HOME/.cache/.zcompdump"
-# The kubectl plugin does nothing if kubectl isn't installed.
-plugins=(docker git kubectl)
+# These plugins do nothing if their tool isn't installed. argocd adds completions.
+plugins=(argocd docker git kubectl)
 source "$ZSH/oh-my-zsh.sh"
 
 eval "$(starship init zsh)"

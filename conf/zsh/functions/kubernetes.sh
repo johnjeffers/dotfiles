@@ -5,6 +5,17 @@ alias kns='kubens'
 alias wkgn='watch "kubectl get nodes --sort-by=.metadata.creationTimestamp -l eks.amazonaws.com/compute-type!=fargate --no-headers -L node-group-name -L topology.kubernetes.io/zone | tail -r"'
 alias wkgpa='watch "kubectl get po --all-namespaces | grep -v '\''Completed'\'' | grep -vE '\''1/1|2/2|3/3|4/4|5/5|6/6'\''"'
 
+# kubectx and kubens from mise come without tab completion. "-" means the previous one.
+_kubectx() { _arguments "1: :(- $(kubectl config view -o jsonpath='{.contexts[*].name}' 2>/dev/null))" }
+# kubens asks the cluster in one request, so Tab waits at most 2s and never for a login.
+_kubens() {
+  local names=$(kubectl get --raw /api/v1/namespaces --request-timeout=2s </dev/null 2>/dev/null |
+    jq -r '[.items[].metadata.name] | join(" ")' 2>/dev/null)
+  _arguments "1: :(- $names)"
+}
+compdef _kubectx kubectx
+compdef _kubens kubens
+
 # Use individual kubeconfigs without changing the default ~/.kube/config.
 kset() {
   setopt localoptions extendedglob
