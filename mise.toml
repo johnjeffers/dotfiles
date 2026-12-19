@@ -130,6 +130,7 @@ url."git@github.com:".insteadOf = "https://github.com/"
 "~/.bashrc" = "conf/bash/.bashrc"
 "~/.zprofile" = "conf/zsh/.zprofile"
 "~/.zshrc" = "conf/zsh/.zshrc"
+"~/.config/dotfiles/zsh" = "conf/zsh/functions"
 "~/.ssh/config" = "conf/ssh/config"
 "~/.config/starship.toml" = "conf/starship/starship.toml"
 
@@ -153,7 +154,7 @@ description = "Review Git name, emails and repository directories"
 interactive = true
 run = "bash conf/git/setup.sh --edit"
 
-[tasks."dock:clear"]
+[tasks.dock]
 description = "Remove all pinned applications from the Dock"
 confirm = { message = "Remove all pinned applications from the Dock?", default = "no" }
 shell = "sh -c"

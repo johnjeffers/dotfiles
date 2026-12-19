@@ -26,12 +26,14 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 
 | Command | What it does |
 | --- | --- |
-| `dfsetup --help` | List commands and options |
+| `dfsetup --help` | List commands, options and the parts that `--only` and `--skip` accept |
 | `dfsetup --dry-run` | Preview setup, including the commands that run software upgrades |
 | `dfsetup --only packages,tools` | Update software only |
+| `dfsetup --only dotfiles` | Reapply dotfiles only |
+| `dfsetup --skip packages,tools` | Apply settings without updating software |
 | `dfsetup git` | Change your name, emails or repository directories |
 | `dfsetup hostname` | Rename the Mac |
-| `dfsetup dock:clear` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
+| `dfsetup dock` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
 Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](conf/mise/tools.toml). Homebrew upgrades all installed formulae without asking for confirmation. Use each app's updater for GUI apps.
 
@@ -43,11 +45,7 @@ Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](c
 | `dfsetup status --missing` | Show the same report and exit with code `1` if any checked item differs |
 | `dfsetup status --last-applied` | Show the last successful bootstrap run without checking current state |
 | `dfsetup plan` | Preview package installs, firewall changes and hooks |
-| `dfsetup settings status git` | Check shared Git settings separately from `dfsetup status` |
-| `dfsetup packages status` | Check the configured Homebrew formulae and casks |
-| `dfsetup dot status` | Check dotfiles for changes and conflicts |
-| `dfsetup macos defaults status` | Check macOS preferences |
-| `dfsetup firewall status` | Check the macOS firewall |
+| `dfsetup settings status` | Check shared Git settings, which `dfsetup status` doesn't cover yet |
 
 ## Work profile
 

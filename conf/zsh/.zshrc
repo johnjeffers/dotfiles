@@ -9,20 +9,16 @@ ZSH_THEME=""
 export ZSH_DISABLE_COMPFIX=true
 export ZSH="$HOME/.oh-my-zsh"
 export ZSH_COMPDUMP="$HOME/.cache/.zcompdump"
-plugins=(docker git)
-if [[ "$DOTFILES_WORK" == true ]]; then plugins+=(kubectl); fi
+# The kubectl plugin does nothing if kubectl isn't installed.
+plugins=(docker git kubectl)
 source "$ZSH/oh-my-zsh.sh"
 
 eval "$(starship init zsh)"
 eval "$(fzf --zsh)"
 
-source "$DOTFILES_ROOT/conf/zsh/functions/docker.sh"
-source "$DOTFILES_ROOT/conf/zsh/functions/git.sh"
-if [[ "$DOTFILES_WORK" == true ]]; then
-  source "$DOTFILES_ROOT/conf/zsh/work/aliases.sh"
-  source "$DOTFILES_ROOT/conf/zsh/work/aws.sh"
-  source "$DOTFILES_ROOT/conf/zsh/work/kubernetes.sh"
-fi
+# Helpers linked by mise. zsh-work exists only with the work profile.
+for _dotfiles_file in "$HOME"/.config/dotfiles/{zsh,zsh-work}/*.sh(N); do source "$_dotfiles_file"; done
+unset _dotfiles_file
 
 source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
 source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

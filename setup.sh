@@ -12,28 +12,41 @@ Full setup updates software, dotfiles and macOS preferences. It enables the
 firewall and Touch ID for sudo if needed (requires administrator privileges).
 
 Inspect setup
-  status                 Compare this Mac with the setup configuration
+  status                 Check software, dotfiles, macOS settings and firewall
   status --missing       Show status and exit 1 if any checked item differs
   status --last-applied  Show the last successful bootstrap run
   plan                   Preview package installs, firewall changes and hooks
-  settings status git    Check shared Git settings separately from status
-  packages status        Check the configured Homebrew formulae and casks
-  dot status             Check dotfiles for changes and conflicts
-  macos defaults status  Check macOS preferences
-  firewall status        Check the macOS firewall
+  settings status        Check shared Git settings, which status skips for now
 
 Commands
   git                    Review your Git name, emails and repository directories
-  dot apply              Apply dotfiles
   hostname               Rename this Mac
-  dock:clear             Ask before removing all pinned apps from the Dock
+  dock                   Ask before removing all pinned apps from the Dock
   unapply work           Remove work links after deselecting the work profile
 
 Options
   -h, --help             Show this help
   -n, --dry-run          Preview the full setup, including dotfiles and tools
-  --only packages,tools  Update software only
+  --only PARTS           Run only these parts, separated by commas
+  --skip PARTS           Run every part except these
   -E work                Add work tools, shell helpers and OrbStack SSH settings
+
+Parts, in the order they run
+  packages               Homebrew: formulae and casks, then upgrade formulae
+  files                  System files: /etc/pam.d/sudo_local (Touch ID)
+  firewall               The macOS firewall
+  repos                  Git clones: Oh My Zsh
+  dotfiles               Linked files: shell, SSH, Starship, fonts, mise tools
+  macos-defaults         macOS preferences: Dock, Finder and more
+  settings               App settings: shared Git settings
+  tools                  mise tools: install, then upgrade
+  task                   The bootstrap task: ask for Git name and emails
+  final-hook             Last hook: save the work profile (work only)
+
+Examples
+  dfsetup --only packages,tools   Update software only
+  dfsetup --only dotfiles         Reapply dotfiles only
+  dfsetup --skip packages,tools   Apply settings without updating software
 EOF
     exit 0 ;;
 esac
@@ -66,7 +79,7 @@ case " $* " in
 esac
 
 case "${1:-}" in
-  git|dock:clear|hostname)
+  git|dock|hostname)
     # mise reads flags such as --dry-run before the task name.
     task=$1
     shift

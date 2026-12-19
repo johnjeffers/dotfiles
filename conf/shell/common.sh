@@ -14,14 +14,8 @@ for _dotfiles_dir in "$GOPATH/bin" "$HOME/.local/bin"; do
 done
 unset _dotfiles_dir
 
-# The deployed link selects the work profile, independent of the current project.
-DOTFILES_WORK=false
-if [[ "$HOME/.config/dotfiles/work.sh" -ef "$DOTFILES_ROOT/conf/shell/work.sh" ]]; then
-  # Read by .zshrc when selecting the work plugins and helpers.
-  # shellcheck disable=SC2034
-  DOTFILES_WORK=true
-  source "$HOME/.config/dotfiles/work.sh"
-fi
+# The work profile links this file.
+if [[ -f "$HOME/.config/dotfiles/work.sh" ]]; then source "$HOME/.config/dotfiles/work.sh"; fi
 
 if [[ $- == *i* ]]; then
   eval "$(mise activate "$1")"

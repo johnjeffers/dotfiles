@@ -27,6 +27,7 @@ fi
 
 [dotfiles]
 "~/.config/dotfiles/work.sh" = "conf/shell/work.sh"
+"~/.config/dotfiles/zsh-work" = "conf/zsh/work"
 "~/.ssh/config.local-orbstack" = "conf/ssh/config.work"
 
 [dotfiles.work-tools]
