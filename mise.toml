@@ -1,10 +1,8 @@
 [settings]
 task.run_auto_install = false
 
-# Only repository locations live in mise. Names and emails stay in Git.
+# Only the work folder lives in mise. Names and emails stay in Git.
 [vars]
-dotfiles_git_my_repos = { default = "" }
-dotfiles_git_public_repos = { default = "" }
 dotfiles_git_work_repos = { default = "" }
 
 [bootstrap.packages]
@@ -69,6 +67,10 @@ url = "https://github.com/ohmyzsh/ohmyzsh.git"
 content = "auth sufficient pam_tid.so\n"
 owner = "root"
 group = "wheel"
+
+# Personal and public repositories. Git setup keeps the work email out of them.
+[bootstrap.directories."~/git/johnjeffers"]
+[bootstrap.directories."~/git/public"]
 
 [bootstrap.macos.firewall]
 state = "enabled"
@@ -160,12 +162,12 @@ variants = [
 
 # `mise bootstrap` runs the task named bootstrap after tools.
 [tasks.bootstrap]
-description = "Ask for Git name, emails and repository directories if missing"
+description = "Ask for Git name, emails and work directory if missing"
 interactive = true
 run = "bash conf/git/setup.sh"
 
 [tasks.git]
-description = "Review Git name, emails and repository directories"
+description = "Review Git name, emails and work directory"
 interactive = true
 run = "bash conf/git/setup.sh --edit"
 

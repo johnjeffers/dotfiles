@@ -19,7 +19,7 @@ Inspect setup
   settings status        Check shared Git settings, which status skips for now
 
 Commands
-  git                    Review your Git name, emails and repository directories
+  git                    Review your Git name, emails and work directory
   hostname               Rename this Mac
   dock                   Ask before removing all pinned apps from the Dock
 
@@ -31,7 +31,7 @@ Options
 
 Parts, in the order they run
   packages               Homebrew: formulae and casks, then upgrade formulae
-  files                  System files: /etc/pam.d/sudo_local (Touch ID)
+  files                  System files and folders: Touch ID, ~/git folders
   firewall               The macOS firewall
   repos                  Git clones: Oh My Zsh
   dotfiles               Linked files: shell, SSH, Starship, fonts, mise tools

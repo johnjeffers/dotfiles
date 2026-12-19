@@ -9,8 +9,8 @@ Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These c
 Run `xcode-select --install` and wait for Command Line Tools.
 
 ```sh
-git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
-cd ~/git/personal/dotfiles
+git clone https://github.com/johnjeffers/dotfiles.git ~/git/johnjeffers/dotfiles
+cd ~/git/johnjeffers/dotfiles
 ./setup.sh
 ```
 
@@ -29,7 +29,7 @@ To pick up changes to this repo, save local edits and run `git pull --ff-only &&
 | `dfsetup --only packages,tools` | Update software only |
 | `dfsetup --only dotfiles` | Reapply dotfiles only |
 | `dfsetup --skip packages,tools` | Apply settings without updating software |
-| `dfsetup git` | Change your name, emails or repository directories |
+| `dfsetup git` | Change your name, emails or work directory |
 | `dfsetup hostname` | Rename the Mac |
 | `dfsetup dock` | Ask before removing **all pinned apps**. Restart the Dock only if needed |
 
@@ -39,7 +39,7 @@ Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](c
 
 | Command | What it does |
 | --- | --- |
-| `dfsetup status` | Check packages, tools, dotfiles, Oh My Zsh, Touch ID for `sudo`, macOS preferences and the firewall |
+| `dfsetup status` | Check packages, tools, dotfiles, Oh My Zsh, Touch ID for `sudo`, the `~/git` folders, macOS preferences and the firewall |
 | `dfsetup status --missing` | Show the same report and exit with code `1` if any checked item differs |
 | `dfsetup status --last-applied` | Show the last successful bootstrap run without checking current state |
 | `dfsetup plan` | Preview package installs, firewall changes and hooks |
@@ -47,9 +47,9 @@ Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](c
 
 ## Git
 
-[Git setup](conf/git/setup.sh) asks for your repository directories, name and two emails on first use or if your Git configuration is incomplete. Press Return to keep a suggestion. Run `dfsetup git` to change these values.
+[Git setup](conf/git/setup.sh) asks for your work directory, name and two emails on first use or if your Git configuration is incomplete. Press Return to keep a suggestion. Run `dfsetup git` to change these values.
 
-- Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
+- Personal and public repositories (`~/git/johnjeffers` and `~/git/public`, which setup creates) use your default email.
 - Work repositories (`~/git/mycompany`) use your work email.
 
 Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`.
