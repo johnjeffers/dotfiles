@@ -64,7 +64,7 @@ To unlink work files, remove `"work"` from that list, run `dfsetup unapply work`
 
 Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`.
 
-Git uses SSH for GitHub and signs commits with `~/.ssh/id_ed25519.pub`. Set up the corresponding key on a new Mac. The work email lives in the work directory’s `.gitconfig`. Check `git config user.email` inside any repository.
+Git uses SSH for GitHub and signs commits with `~/.ssh/id_ecdsa.pub`. Set up the corresponding key on a new Mac. The work email lives in the work directory’s `.gitconfig`. Check `git config user.email` inside any repository.
 
 ## Local files
 
