@@ -55,7 +55,7 @@ cd -P "$(dirname "$0")"
 command -v brew >/dev/null || export PATH="/opt/homebrew/bin:$PATH"
 
 case " $* " in
-  *" --dry-run "*|*" -n "*|*" --help "*|*" -h "*)
+  *" --dry-run "*|*" -n "*)
     if ! command -v brew >/dev/null; then echo "Setup would install Homebrew."; fi
     if ! command -v mise >/dev/null; then
       echo "Setup would run 'brew install mise'. Further preview requires mise."
@@ -81,8 +81,6 @@ case "${1:-}" in
     shift
     exec mise run "$@" "$task" ;;
   dot) exec mise "$@" ;;
-  packages)
-    case "${2:-}" in upgrade|up) exec mise bootstrap "$@" --yes ;; esac ;;
 esac
 
 DOTFILES_UPGRADE=1 exec mise bootstrap "$@"
