@@ -36,7 +36,7 @@ dotfiles_git_work_repos = { default = "" }
 "brew-cask:sublime-text" = "latest"
 "brew-cask:zoom" = "latest"
 
-# Leave casks under Homebrew management so dfsetup skips GUI app upgrades.
+# Register casks with Homebrew so `brew outdated --cask` sees them. dfsetup upgrades formulae only.
 [bootstrap.brew]
 homebrew_metadata = true
 
@@ -44,8 +44,16 @@ homebrew_metadata = true
 # Homebrew upgrades all formulae once. Keep mise tool upgrades separate.
 post-packages = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then brew upgrade --formula --no-ask; fi'
 post-tools = 'if [ "${DOTFILES_UPGRADE:-}" = 1 ]; then mise upgrade; fi'
-# Install once. Oh My Zsh manages its own updates.
-pre-repos = 'test -d "$HOME/.oh-my-zsh" || git clone https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"'
+
+# Clone once. Setup never passes --update, so Oh My Zsh manages its own updates.
+[bootstrap.repos."~/.oh-my-zsh"]
+url = "https://github.com/ohmyzsh/ohmyzsh.git"
+
+# Touch ID for sudo. mise owns this file; add any other local PAM rules here.
+[bootstrap.files."/etc/pam.d/sudo_local"]
+content = "auth sufficient pam_tid.so\n"
+owner = "root"
+group = "wheel"
 
 [bootstrap.macos.firewall]
 state = "enabled"

@@ -1,8 +1,8 @@
 #!/usr/bin/env zsh
 # shellcheck disable=1071,2034,2154
 
-### Customize the zsh stax highlighter to make it less obnoxious
-# https://github.com/zsh-users/zsh-stax-highlighting/blob/master/docs/highlighters/main.md
+### Customize the zsh syntax highlighter to make it less obnoxious
+# https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/docs/highlighters/main.md
 
 s_pastel="fg=#80a2cd"
 s_baby="fg=#a2c4ef"

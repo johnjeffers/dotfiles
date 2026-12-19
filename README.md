@@ -39,7 +39,7 @@ Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](c
 
 | Command | What it does |
 | --- | --- |
-| `dfsetup status` | Check packages, tools, dotfiles, macOS preferences and the firewall |
+| `dfsetup status` | Check packages, tools, dotfiles, Oh My Zsh, Touch ID for `sudo`, macOS preferences and the firewall |
 | `dfsetup status --missing` | Show the same report and exit with code `1` if any checked item differs |
 | `dfsetup status --last-applied` | Show the last successful bootstrap run without checking current state |
 | `dfsetup plan` | Preview package installs, firewall changes and hooks |
@@ -68,7 +68,7 @@ Git uses SSH for GitHub and signs commits with `~/.ssh/id_ecdsa.pub`. Set up the
 
 ## Local files
 
-- **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`.
+- **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`. Setup owns `/etc/pam.d/sudo_local`: add any other `sudo` PAM rules to [its entry](mise.toml).
 - **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`.
 - **Oh My Zsh** — Setup installs it if missing. Oh My Zsh handles its own updates.
 - **Sublime Text** — Setup copies [defaults](conf/sublime) only for missing files. To restore one, quit Sublime Text, move the file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.

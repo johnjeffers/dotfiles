@@ -4,5 +4,5 @@ Include ~/.ssh/config.local*
 Host *
   AddKeysToAgent yes
   UseKeychain yes
-  IdentitiesOnly yes  # don't use ssh agent
+  IdentitiesOnly yes  # offer only IdentityFile, not every agent key
   IdentityFile ~/.ssh/id_ecdsa
