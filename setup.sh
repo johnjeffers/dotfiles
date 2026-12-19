@@ -16,10 +16,9 @@ Inspect setup
   status --missing       Show status and exit 1 if any checked item differs
   status --last-applied  Show the last successful bootstrap run
   plan                   Preview package installs, firewall changes and hooks
-  settings status        Check shared Git settings, which status skips for now
 
 Commands
-  git                    Review your Git name, emails and work directory
+  git                    Change your Git emails and work directory
   hostname               Rename this Mac
   dock                   Ask before removing all pinned apps from the Dock
 
@@ -34,11 +33,9 @@ Parts, in the order they run
   files                  System files and folders: Touch ID, ~/git folders
   firewall               The macOS firewall
   repos                  Git clones: Oh My Zsh
-  dotfiles               Linked files: shell, SSH, Starship, fonts, mise tools
+  dotfiles               Dotfiles: shell, Git, SSH, Starship, fonts, mise tools
   macos-defaults         macOS preferences: Dock, Finder and more
-  settings               App settings: shared Git settings
   tools                  mise tools: install, then upgrade
-  task                   The bootstrap task: ask for Git name and emails
 
 Examples
   dfsetup --only packages,tools   Update software only
@@ -81,6 +78,8 @@ case "${1:-}" in
     shift
     exec mise run "$@" "$task" ;;
   dot) exec mise "$@" ;;
+  # A full run asks for missing Git emails. Subcommands don't take the flag.
+  ""|-*) set -- --prompt-vars "$@" ;;
 esac
 
 DOTFILES_UPGRADE=1 exec mise bootstrap "$@"

@@ -1,0 +1,18 @@
+# mise renders this to ~/.config/git/config, filling in the vars placeholders
+# from answers saved outside this repo. Tools write their settings to ~/.gitconfig.
+[user]
+	name = John Jeffers
+	email = {{ vars.git_email }}
+	signingkey = ~/.ssh/id_ecdsa.pub
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true
+[fetch]
+	prune = true
+[push]
+	autoSetupRemote = true
+[url "git@github.com:"]
+	insteadOf = https://github.com/
+[includeIf "gitdir/i:{{ vars.git_work_dir }}/"]
+	path = work

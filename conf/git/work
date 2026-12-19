@@ -1,0 +1,3 @@
+# mise renders this to ~/.config/git/work. Git includes it in work repositories.
+[user]
+	email = {{ vars.git_work_email }}

@@ -1,9 +1,12 @@
 [settings]
 task.run_auto_install = false
 
-# Only the work folder lives in mise. Names and emails stay in Git.
+# Full runs ask for these once and save the answers in ~/.local/state/mise/vars.toml,
+# so emails stay out of this repo. conf/git/config uses them.
 [vars]
-dotfiles_git_work_repos = { default = "" }
+git_email = { default = "", prompt = "Personal and public email" }
+git_work_email = { default = "", prompt = "Work email" }
+git_work_dir = { default = "~/git/mycompany", prompt = "Work repositories" }
 
 [bootstrap.packages]
 "brew:act" = "latest"
@@ -68,7 +71,7 @@ content = "auth sufficient pam_tid.so\n"
 owner = "root"
 group = "wheel"
 
-# Personal and public repositories. Git setup keeps the work email out of them.
+# Personal and public repositories. Outside the work folder, Git uses the personal email.
 [bootstrap.directories."~/git/johnjeffers"]
 [bootstrap.directories."~/git/public"]
 
@@ -133,14 +136,6 @@ FXDefaultSearchScope = "SCcf"
 PrefsCustomFolder = "{{ config_root }}/conf/iterm"
 LoadPrefsFromCustomFolder = true
 
-[bootstrap.settings.git]
-user.signingkey = "~/.ssh/id_ecdsa.pub"
-gpg.format = "ssh"
-commit.gpgsign = true
-fetch.prune = true
-push.autoSetupRemote = true
-url."git@github.com:".insteadOf = "https://github.com/"
-
 [dotfiles]
 "~/.config/dotfiles/common.sh" = "conf/shell/common.sh"
 "~/.bash_profile" = "conf/bash/.bash_profile"
@@ -150,6 +145,10 @@ url."git@github.com:".insteadOf = "https://github.com/"
 "~/.config/dotfiles/zsh" = "conf/zsh/functions"
 "~/.ssh/config" = "conf/ssh/config"
 "~/.config/starship.toml" = "conf/starship/starship.toml"
+"~/.config/git/config" = { source = "conf/git/config", mode = "template" }
+"~/.config/git/work" = { source = "conf/git/work", mode = "template" }
+# Git writes `git config --global` to ~/.config/git/config unless this exists.
+"~/.gitconfig" = { content = "# Tools write here. Shared settings: ~/.config/git/config\n", create_if_missing = true }
 
 "~/Library/Fonts/*.ttf" = { source = "fonts/*.ttf", mode = "copy" }
 
@@ -160,16 +159,33 @@ variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
 
-# `mise bootstrap` runs the task named bootstrap after tools.
-[tasks.bootstrap]
-description = "Ask for Git name, emails and work directory if missing"
-interactive = true
-run = "bash conf/git/setup.sh"
-
 [tasks.git]
-description = "Review Git name, emails and work directory"
+description = "Change your Git emails and work directory"
 interactive = true
-run = "bash conf/git/setup.sh --edit"
+shell = "bash -c"
+run = '''
+set -eu
+# mise only asks for unanswered vars, so offer each saved answer here.
+ask() {
+  local current answer=''
+  current=$(mise vars "$1" </dev/null)
+  until [[ -n "$answer" ]]; do
+    read -r -p "$2${current:+ [$current]}: " answer
+    answer=${answer:-$current}
+  done
+  # Git matches a path through a link such as ~/git only when the repo is
+  # opened through that link, so save the real path.
+  if [[ $1 == git_work_dir && -d ${answer/#\~/$HOME} ]]; then
+    answer=$(cd "${answer/#\~/$HOME}" && pwd -P)
+  fi
+  [[ $answer == "$current" ]] || mise vars "$1=$answer" >/dev/null
+}
+ask git_email "Personal and public email"
+ask git_work_email "Work email"
+ask git_work_dir "Work repositories"
+# Rewrite only the two generated Git files, without asking.
+mise dot apply --yes ~/.config/git/config ~/.config/git/work
+'''
 
 [tasks.dock]
 description = "Remove all pinned applications from the Dock"
