@@ -6,7 +6,7 @@ Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These c
 
 ## New Mac
 
-Run `xcode-select --install` and wait for Command Line Tools. Quit Sublime Text if it's open.
+Run `xcode-select --install` and wait for Command Line Tools.
 
 On a work Mac, use `./setup.sh -E work` for the last command to include the [work profile](#work-profile).
 
@@ -71,4 +71,3 @@ Git uses SSH for GitHub and signs commits with `~/.ssh/id_ecdsa.pub`. Set up the
 - **Overrides** — Use `~/.bash_profile.local`, `~/.bashrc.local`, `~/.zprofile.local`, `~/.zshrc.local` or `~/.ssh/config.local`. Setup owns `/etc/pam.d/sudo_local`: add any other `sudo` PAM rules to [its entry](mise.toml).
 - **Conflicts** — Run `./setup.sh dot status`. Move conflicting directories or symlinks aside. To replace a regular file such as `~/.zprofile`, review it first, then run `./setup.sh dot apply --force ~/.zprofile`.
 - **Oh My Zsh** — Setup installs it if missing. Oh My Zsh handles its own updates.
-- **Sublime Text** — Setup copies [defaults](conf/sublime) only for missing files. To restore one, quit Sublime Text, move the file out of `~/Library/Application Support/Sublime Text/Packages/User` and run `dfsetup dot apply`.

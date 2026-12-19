@@ -9,7 +9,7 @@ eval "$("$HOMEBREW_PREFIX/bin/brew" shellenv "$1")"
 if [[ -f "$HOME/.cargo/env" ]]; then source "$HOME/.cargo/env"; fi
 
 export GOPATH="${GOPATH:-$HOME/go}"
-for _dotfiles_dir in "/Applications/Sublime Text.app/Contents/SharedSupport/bin" "$GOPATH/bin" "$HOME/.local/bin"; do
+for _dotfiles_dir in "$GOPATH/bin" "$HOME/.local/bin"; do
   if [[ ":$PATH:" != *":$_dotfiles_dir:"* ]]; then PATH="$PATH:$_dotfiles_dir"; fi
 done
 unset _dotfiles_dir

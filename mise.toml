@@ -135,15 +135,18 @@ url."git@github.com:".insteadOf = "https://github.com/"
 
 "~/Library/Fonts/*.ttf" = { source = "fonts/*.ttf", mode = "copy" }
 
-# Seed missing files only. Sublime and Package Control own subsequent edits.
-"~/Library/Application Support/Sublime Text/Packages/User/*.sublime-settings" = { source = "conf/sublime/*.sublime-settings", mode = "copy", create_if_missing = true }
-
 # Follow MISE_CONFIG_DIR and XDG_CONFIG_HOME without owning config.toml.
 [dotfiles.shared-tools]
 source = "conf/mise/tools.toml"
 variants = [
   { default = true, target = "{{ mise_config_dir }}/conf.d/10-dotfiles.toml" },
 ]
+
+# `mise bootstrap` runs the task named bootstrap after tools.
+[tasks.bootstrap]
+description = "Ask for Git name, emails and repository directories if missing"
+interactive = true
+run = "bash conf/git/setup.sh"
 
 [tasks.git]
 description = "Review Git name, emails and repository directories"
