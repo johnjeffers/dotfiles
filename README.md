@@ -8,8 +8,6 @@ Full setup enables the macOS firewall and Touch ID for `sudo` if needed. These c
 
 Run `xcode-select --install` and wait for Command Line Tools.
 
-On a work Mac, use `./setup.sh -E work` for the last command to include the [work profile](#work-profile).
-
 ```sh
 git clone https://github.com/johnjeffers/dotfiles.git ~/git/personal/dotfiles
 cd ~/git/personal/dotfiles
@@ -47,18 +45,12 @@ Setup installs missing [Homebrew packages](mise.toml) and updates [mise tools](c
 | `dfsetup plan` | Preview package installs, firewall changes and hooks |
 | `dfsetup settings status` | Check shared Git settings, which `dfsetup status` doesn't cover yet |
 
-## Work profile
-
-Run **`dfsetup -E work`** once to add [Homebrew packages](mise.work.toml), [tools](conf/mise/tools.work.toml), shell helpers and OrbStack SSH settings. Setup saves the selection in this checkout’s Git-ignored `.miserc.local.toml`. If that file already exists, add `"work"` to its `env` list yourself to keep the selection.
-
-To unlink work files, remove `"work"` from that list, run `dfsetup unapply work` and open a new terminal. Installed software stays in place.
-
 ## Git
 
 [Git setup](conf/git/setup.sh) asks for your repository directories, name and two emails on first use or if your Git configuration is incomplete. Press Return to keep a suggestion. Run `dfsetup git` to change these values.
 
 - Personal and public repositories (`~/git/personal` and `~/git/public`) share your default email.
-- Work repositories (`~/git/mycompany`) use your work email even without the `work` option.
+- Work repositories (`~/git/mycompany`) use your work email.
 
 Mise manages [shared Git settings](mise.toml) directly in `~/.gitconfig`.
 

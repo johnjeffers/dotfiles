@@ -16,8 +16,8 @@ source "$ZSH/oh-my-zsh.sh"
 eval "$(starship init zsh)"
 eval "$(fzf --zsh)"
 
-# Helpers linked by mise. zsh-work exists only with the work profile.
-for _dotfiles_file in "$HOME"/.config/dotfiles/{zsh,zsh-work}/*.sh(N); do source "$_dotfiles_file"; done
+# Helpers linked by mise.
+for _dotfiles_file in "$HOME"/.config/dotfiles/zsh/*.sh(N); do source "$_dotfiles_file"; done
 unset _dotfiles_file
 
 source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"

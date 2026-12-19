@@ -1,5 +1,8 @@
 #!/usr/bin/env zsh
 
+alias ssologin='aws sso login --profile ${SSO_PROFILE:-fusionauth-dev}'
+alias ecrlogin='aws ecr get-login-password --profile ${SSO_PROFILE:-fusionauth-svc-admin} | docker login --username AWS --password-stdin 752443094709.dkr.ecr.us-west-2.amazonaws.com'
+
 watch-ec2-status() {
   if (( $# != 3 )); then
     echo "Usage: watch-ec2-status <profile> <region> <instance-name>" >&2

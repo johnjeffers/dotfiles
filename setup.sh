@@ -22,14 +22,12 @@ Commands
   git                    Review your Git name, emails and repository directories
   hostname               Rename this Mac
   dock                   Ask before removing all pinned apps from the Dock
-  unapply work           Remove work links after deselecting the work profile
 
 Options
   -h, --help             Show this help
   -n, --dry-run          Preview the full setup, including dotfiles and tools
   --only PARTS           Run only these parts, separated by commas
   --skip PARTS           Run every part except these
-  -E work                Add work tools, shell helpers and OrbStack SSH settings
 
 Parts, in the order they run
   packages               Homebrew: formulae and casks, then upgrade formulae
@@ -41,7 +39,6 @@ Parts, in the order they run
   settings               App settings: shared Git settings
   tools                  mise tools: install, then upgrade
   task                   The bootstrap task: ask for Git name and emails
-  final-hook             Last hook: save the work profile (work only)
 
 Examples
   dfsetup --only packages,tools   Update software only
@@ -51,9 +48,8 @@ EOF
     exit 0 ;;
 esac
 
-# Use this checkout's profiles even when called from another mise project.
+# Use this checkout's config even when called from another directory.
 cd -P "$(dirname "$0")"
-unset MISE_ENV
 
 # On a new Mac, Homebrew may not be on PATH until the shell files are linked.
 command -v brew >/dev/null || export PATH="/opt/homebrew/bin:$PATH"

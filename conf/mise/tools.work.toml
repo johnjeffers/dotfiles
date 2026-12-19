@@ -1,6 +1,0 @@
-[tools]
-helm = "latest"
-kubectl = "latest"
-stern = "latest"
-terraform = "latest"
-trivy = "latest"

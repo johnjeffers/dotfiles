@@ -6,16 +6,20 @@ DOTFILES_ROOT="${DOTFILES_ROOT%/conf/shell/common.sh}"
 
 HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-/opt/homebrew}"
 eval "$("$HOMEBREW_PREFIX/bin/brew" shellenv "$1")"
-if [[ -f "$HOME/.cargo/env" ]]; then source "$HOME/.cargo/env"; fi
 
 export GOPATH="${GOPATH:-$HOME/go}"
-for _dotfiles_dir in "$GOPATH/bin" "$HOME/.local/bin"; do
+# libpq is keg-only, so Homebrew doesn't link psql into its bin.
+for _dotfiles_dir in "$GOPATH/bin" "$HOME/.local/bin" "$HOMEBREW_PREFIX/opt/libpq/bin"; do
   if [[ ":$PATH:" != *":$_dotfiles_dir:"* ]]; then PATH="$PATH:$_dotfiles_dir"; fi
 done
 unset _dotfiles_dir
 
-# The work profile links this file.
-if [[ -f "$HOME/.config/dotfiles/work.sh" ]]; then source "$HOME/.config/dotfiles/work.sh"; fi
+# Setup that other tools install, if present.
+for _dotfiles_file in "$HOME/.cargo/env" "$HOME/.aws/aws.sh" "$HOME/.orbstack/shell/init.$1" \
+  "$HOME/google-cloud-sdk/path.$1.inc" "$HOME/google-cloud-sdk/completion.$1.inc"; do
+  if [[ -f "$_dotfiles_file" ]]; then source "$_dotfiles_file"; fi
+done
+unset _dotfiles_file
 
 if [[ $- == *i* ]]; then
   eval "$(mise activate "$1")"

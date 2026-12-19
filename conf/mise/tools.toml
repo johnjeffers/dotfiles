@@ -1,3 +1,8 @@
 [tools]
 go = "latest"
+helm = "latest"
+kubectl = "latest"
 node = "latest"
+stern = "latest"
+terraform = "latest"
+trivy = "latest"

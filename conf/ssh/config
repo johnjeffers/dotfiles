@@ -1,5 +1,6 @@
-# Personal overrides and the optional config.local-orbstack link.
-Include ~/.ssh/config.local*
+# Personal overrides first, then OrbStack's machines. ssh skips missing files.
+Include ~/.ssh/config.local
+Include ~/.orbstack/ssh/config
 
 Host *
   AddKeysToAgent yes
